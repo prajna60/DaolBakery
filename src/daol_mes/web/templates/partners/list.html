@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}거래처{% endblock %}
+{% block content %}
+<div class="filters">
+  <a class="btn primary" href="/partners/new">거래처 등록</a>
+  <form method="get" action="/partners">
+    <input name="q" value="{{ q }}" placeholder="거래처명 검색">
+    <select name="partner_type">
+      <option value="">구분 전체</option>
+      {% for k, t in types.items() %}<option value="{{ k }}" {{ 'selected' if k == partner_type }}>{{ t }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn">조회</button>
+    <a class="btn" href="/partners.xlsx?q={{ q | urlencode }}&partner_type={{ partner_type | urlencode }}">엑셀 다운로드</a>
+  </form>
+</div>
+<table>
+  <thead><tr><th>코드</th><th>거래처명</th><th>구분</th><th>사업자번호</th><th>대표자</th><th>전화</th><th>담당자</th><th>상태</th><th></th></tr></thead>
+  <tbody>
+  {% for p in partners %}
+  <tr>
+    <td>{{ p.code }}</td><td>{{ p.name }}</td><td>{{ types[p.partner_type] }}</td><td>{{ p.biz_no or '' }}</td>
+    <td>{{ p.ceo or '' }}</td><td>{{ p.phone or '' }}</td><td>{{ p.contact or '' }}</td>
+    <td>{{ "사용" if p.active else "사용안함" }}</td>
+    <td>
+      <a class="btn" href="/partners/{{ p.id }}/edit">수정</a>
+      <form method="post" action="/partners/{{ p.id }}/delete" class="inline" onsubmit="return confirm('삭제하시겠습니까?')"><button type="submit" class="btn">삭제</button></form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9">등록된 거래처가 없습니다.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
