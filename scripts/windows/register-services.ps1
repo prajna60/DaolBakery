@@ -29,6 +29,21 @@ function Invoke-Nssm([string[]]$arguments) {
     if ($code -ne 0) { throw "nssm 실행 실패(종료 코드 $code): nssm $($arguments -join ' ')" }
 }
 
+# config.toml 의 [web] 섹션에서 host/port 를 읽는다 (없으면 0.0.0.0 / 8000)
+function Get-WebBinding([string]$configPath) {
+    $result = @{ Host = '0.0.0.0'; Port = '8000' }
+    $text = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8
+    $sec = [regex]::Match($text, '(?ms)^[ \t]*\[web\][ \t]*\r?$(.*?)(?=^[ \t]*\[|\z)')
+    if ($sec.Success) {
+        $body = $sec.Groups[1].Value
+        $h = [regex]::Match($body, '(?m)^[ \t]*host[ \t]*=[ \t]*["'']([^"'']+)["'']')
+        if ($h.Success) { $result.Host = $h.Groups[1].Value }
+        $p = [regex]::Match($body, '(?m)^[ \t]*port[ \t]*=[ \t]*(\d+)')
+        if ($p.Success) { $result.Port = $p.Groups[1].Value }
+    }
+    return $result
+}
+
 function Remove-ExistingService([string]$name) {
     if (Get-Service -Name $name -ErrorAction SilentlyContinue) {
         Write-Step "기존 서비스 $name 를 중지하고 제거합니다."
@@ -63,10 +78,16 @@ try {
     if (-not (Test-Path -LiteralPath $python)) { throw "가상환경을 찾을 수 없습니다: $python (먼저 install.ps1 을 실행하세요)" }
     if (-not (Test-Path -LiteralPath $config)) { throw "config.toml 을 찾을 수 없습니다: $config (먼저 install.ps1 을 실행하세요)" }
     New-Item -ItemType Directory -Force -Path $logs | Out-Null
+    $web = Get-WebBinding $config
+    $webHost = $web.Host
+    $webPort = $web.Port
+    Write-Step "웹 서버 주소: $($webHost):$webPort (config.toml [web])"
 
+    # --loop asyncio:SelectorEventLoop : Windows 기본 ProactorEventLoop 에서는 psycopg 비동기(LISTEN)가
+    # 동작하지 않아 실시간 화면 갱신이 멈춘다. 반드시 SelectorEventLoop 로 실행한다.
     $defs = @(
         @{ Name = 'DaolMES-Collector'; Params = '-m daol_mes.collector'; Display = '다올 MES 수집기 (PLC/저울)' },
-        @{ Name = 'DaolMES-Web'; Params = '-m uvicorn daol_mes.web.app:app_factory --factory --host 0.0.0.0 --port 8000'; Display = '다올 MES 웹 서버' }
+        @{ Name = 'DaolMES-Web'; Params = "-m uvicorn daol_mes.web.app:app_factory --factory --loop asyncio:SelectorEventLoop --host $webHost --port $webPort"; Display = '다올 MES 웹 서버' }
     )
 
     foreach ($d in $defs) {
@@ -97,7 +118,7 @@ try {
         Write-Ok "$($d.Name) 시작됨"
     }
     Write-Host ''
-    Write-Ok '모든 서비스가 등록되었습니다. 브라우저에서 http://localhost:8000 으로 확인하세요.'
+    Write-Ok "모든 서비스가 등록되었습니다. 브라우저에서 http://localhost:$webPort 으로 확인하세요."
 }
 catch {
     Write-Host ''

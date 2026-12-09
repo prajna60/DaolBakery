@@ -73,3 +73,21 @@ def test_ws_streams_published_message(login_as, client):
     with client.websocket_connect("/ws") as ws:
         client.portal.call(client.app.state.hub.publish, "plc", {"connected": True, "count": 3})
         assert json.loads(ws.receive_text()) == {"channel": "plc", "data": {"connected": True, "count": 3}}
+
+
+@pytest.mark.asyncio
+async def test_listen_forever_refuses_proactor_loop_once(monkeypatch, caplog):
+    # 현재 루프를 ProactorEventLoop 로 간주하게 만든다 (Linux 에는 해당 클래스가 없음)
+    monkeypatch.setattr(asyncio, "ProactorEventLoop", type(asyncio.get_running_loop()), raising=False)
+
+    async def no_connect(*a, **kw):
+        raise AssertionError("connect must not be attempted on ProactorEventLoop")
+
+    monkeypatch.setattr(psycopg.AsyncConnection, "connect", no_connect)
+    with caplog.at_level("ERROR", logger="daol_mes.web.realtime"):
+        await asyncio.wait_for(listen_forever("postgresql://x/y", Hub()), 2)
+    errors = [r for r in caplog.records if r.levelname == "ERROR"]
+    assert len(errors) == 1
+    assert "SelectorEventLoop" in errors[0].getMessage()
+    assert "ProactorEventLoop" in errors[0].getMessage()
+    assert errors[0].exc_info is None

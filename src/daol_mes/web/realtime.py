@@ -35,7 +35,23 @@ class Hub:
             q.put_nowait(msg)
 
 
+PROACTOR_ERROR = (
+    "실시간 갱신 중지: Windows ProactorEventLoop 에서는 psycopg 비동기 LISTEN 을 쓸 수 없습니다. "
+    "uvicorn 을 '--loop asyncio:SelectorEventLoop' 옵션으로 실행하세요. "
+    "(Live updates disabled: psycopg async cannot run on ProactorEventLoop; "
+    "start uvicorn with '--loop asyncio:SelectorEventLoop'.)"
+)
+
+
+def _running_on_proactor() -> bool:
+    proactor = getattr(asyncio, "ProactorEventLoop", None)  # Windows 에만 존재
+    return proactor is not None and isinstance(asyncio.get_running_loop(), proactor)
+
+
 async def listen_forever(dsn: str, hub: Hub, channels=("plc", "scale", "runs")) -> None:
+    if _running_on_proactor():
+        log.error(PROACTOR_ERROR)  # 재시도해도 소용없으므로 한 번만 알리고 끝낸다
+        return
     while True:
         try:
             async with await psycopg.AsyncConnection.connect(dsn, autocommit=True) as conn:
