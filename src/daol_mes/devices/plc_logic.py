@@ -59,6 +59,10 @@ class RunTracker:
         self._last_closed = last_closed
         self._pending = False
 
+    @property
+    def open_run_id(self) -> int | None:
+        return self._open.run_id if self._open is not None else None
+
     def on_reading(self, r: PlcReading) -> list[Action]:
         if self._pending:
             return []

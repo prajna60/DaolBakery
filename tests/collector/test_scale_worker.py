@@ -1,0 +1,84 @@
+import pytest
+from fakes import FakeScaleReader, factory_from
+from sqlalchemy import select
+
+from daol_mes.collector import scale_worker
+from daol_mes.collector.scale_worker import run_scale_worker
+from daol_mes.devices.plc_reader import DeviceError
+from daol_mes.models import DeviceStatus, EventLog, Item, User, WeighSample
+from daol_mes.services.quality import start_session
+from daol_mes.timeutil import now_kst
+
+NOSLEEP = lambda _: None  # noqa: E731
+
+
+@pytest.fixture
+def item_32g(db_session):
+    it = Item(code="P1", name="단팥빵", item_type="product", unit="EA",
+              std_weight_g=32, tol_lower_g=2, tol_upper_g=2)
+    db_session.add(it)
+    db_session.commit()
+    return it
+
+
+@pytest.fixture
+def open_weigh_session(db_session, item_32g):
+    u = User(login_id="u", password_hash="x", name="u", role="operator", active=True)
+    db_session.add(u)
+    db_session.flush()
+    s = start_session(db_session, item_32g.id, now_kst().date(), u.id, now_kst())
+    db_session.commit()
+    return s
+
+
+def run(session_factory, settings, stop, lines, factory=None):
+    reader = FakeScaleReader(lines, stop)
+    run_scale_worker(session_factory, factory or (lambda: reader), settings.scale, settings.weighing,
+                     stop, sleep=NOSLEEP)
+    return reader
+
+
+def samples(db):
+    db.expire_all()
+    return list(db.scalars(select(WeighSample).order_by(WeighSample.seq)))
+
+
+def test_scale_worker_records_only_with_open_session(session_factory, db_session, item_32g, stop, settings):
+    run(session_factory, settings, stop, ["ST,GS,+0.0321kg"])
+    assert samples(db_session) == []
+    assert db_session.get(DeviceStatus, "scale").connected is True
+
+
+def test_scale_worker_records_stack(session_factory, db_session, open_weigh_session, stop, settings):
+    run(session_factory, settings, stop,
+        ["US,GS,+0.0300kg", "ST,GS,+0.0321kg", "ST,GS,+0.0645kg", "garbage", ""])
+    assert [float(x.weight_g) for x in samples(db_session)] == [32.1, 32.4]
+
+
+def test_scale_worker_survives_device_error(session_factory, db_session, open_weigh_session, stop, settings):
+    r1 = FakeScaleReader(["ST,GS,+0.0321kg", DeviceError("끊김"), "x"], stop)
+    r1.stop = type("S", (), {"set": lambda self: None})()
+    r2 = FakeScaleReader(["ST,GS,+0.0321kg"], stop)
+    run(session_factory, settings, stop, [], factory_from([r1, r2]))
+    assert r1.closed
+    assert any("끊김" in m for m in db_session.scalars(select(EventLog.message)))
+    assert r2.closed and len(samples(db_session)) == 1  # 재연결 후 같은 값은 노이즈
+
+
+def test_scale_worker_db_error_drops_weigher(session_factory, db_session, open_weigh_session, stop,
+                                             settings, monkeypatch):
+    real = scale_worker.apply_events
+    n = {"i": 0}
+
+    def flaky(db, session, events, now):
+        n["i"] += 1
+        if n["i"] == 2:
+            raise RuntimeError("DB 끊김")
+        return real(db, session, events, now)
+
+    monkeypatch.setattr(scale_worker, "apply_events", flaky)
+    run(session_factory, settings, stop, ["ST,GS,+0.0321kg", "ST,GS,+0.0645kg", "ST,GS,+0.0970kg"])
+    # 두 번째는 롤백, 세 번째는 새 weigher 기준 0에서 97.0 → 이중/이상 의심으로 pending
+    rows = samples(db_session)
+    assert float(rows[0].weight_g) == 32.1 and len(rows) == 2
+    assert db_session.scalar(select(EventLog).where(EventLog.level == "error")) is not None

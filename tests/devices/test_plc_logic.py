@@ -103,3 +103,12 @@ def test_closed_externally_noop_without_open_run():
     t = RunTracker(None, None)
     t.on_run_closed_externally()
     assert t.on_reading(PlcReading(1203, 2)) == [OpenRun(1203, 0)]
+
+
+def test_open_run_id_property():
+    t = RunTracker(None, None)
+    assert t.open_run_id is None
+    t.on_run_opened(OpenRunState(9, 1203, 0, 0, 2))
+    assert t.open_run_id == 9
+    t.on_run_closed_externally()
+    assert t.open_run_id is None
