@@ -28,6 +28,30 @@
     document.querySelectorAll('[data-live="' + key + '"]').forEach(function (el) { el.textContent = value; });
   }
 
+  // 과부하 경고 상태: null = 서버 렌더링 그대로, 그 외 = 조각 화면이 다시 그려져도 이 상태를 유지
+  let overload = null;
+
+  function overloadLimit() {
+    const el = document.querySelector('[data-overload]');
+    const v = el ? parseFloat(el.getAttribute('data-overload-limit')) : NaN;
+    return isNaN(v) ? null : v;
+  }
+
+  function applyOverload() {
+    if (overload === null) return;
+    document.querySelectorAll('[data-overload]').forEach(function (el) {
+      if (overload.show) el.textContent = '계량대를 비워 주세요 (누적 ' + Number(overload.grams).toFixed(1) + ' g)';
+      el.hidden = !overload.show;
+    });
+  }
+
+  function setOverload(show, grams) {
+    overload = { show: show, grams: grams };
+    applyOverload();
+  }
+
+  document.addEventListener('htmx:afterSwap', applyOverload);
+
   function trigger(name) {
     if (window.htmx) document.body.dispatchEvent(new CustomEvent(name, { bubbles: true }));
   }
@@ -48,7 +72,24 @@
           el.textContent = d.stable ? Number(d.grams).toFixed(1) + ' g' : '불안정';
           el.classList.toggle('unstable', !d.stable);
         }
+        // 다시 읽은 화면에 남은 경고라도 계량대가 실제로 비워졌으면 숨긴다
+        const limit = overloadLimit();
+        if (d.stable && limit !== null && d.grams <= limit) {
+          const shown = overload === null ? !!document.querySelector('[data-overload]:not([hidden])') : overload.show;
+          if (shown) setOverload(false, d.grams);
+        }
+      } else if (d.type === 'overload') {
+        setOverload(true, d.cumulative_g);
+        beep();
       } else {
+        if (d.type === 'removed') {
+          const limit = overloadLimit();
+          if (limit === null || d.cumulative_g <= limit) setOverload(false, d.cumulative_g);
+        } else if (d.type === 'session') {
+          setOverload(false, 0);
+        } else if (d.type === 'sample') {
+          overload = null;  // 새 측정값이 기록되면 서버 판단을 따른다
+        }
         if (d.type === 'sample' && (d.result === 'under' || d.result === 'over')) beep();
         trigger('live-scale');
       }

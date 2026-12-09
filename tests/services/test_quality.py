@@ -4,7 +4,8 @@ from sqlalchemy import select
 from daol_mes.devices.scale_logic import OverloadWarning, Removed, Sample, Suspect
 from daol_mes.models import Item, User, WeighSample
 from daol_mes.services.quality import (
-    apply_events, daily_trend, end_session, open_session, resolve_pending, start_session, stats,
+    apply_events, daily_trend, end_session, last_cumulative_g, open_session, resolve_pending, start_session,
+    stats,
 )
 from daol_mes.timeutil import now_kst
 
@@ -132,3 +133,13 @@ def test_stats_single_sample_has_no_stdev(db_session, item_32g, user):
     s = start_session(db_session, item_32g.id, TODAY, user.id, NOW)
     apply_events(db_session, s, [Sample(32.0, 32.0)], NOW)
     assert stats(db_session, TODAY, TODAY, None)[0].stdev is None
+
+
+def test_last_cumulative_g(db_session, item_32g, user):
+    s = start_session(db_session, item_32g.id, TODAY, user.id, NOW)
+    assert last_cumulative_g(db_session, s.id) == 0.0
+    apply_events(db_session, s, [Sample(32.1, 32.1), Suspect(64.0, 96.1, "double")], NOW)
+    assert last_cumulative_g(db_session, s.id) == 96.1
+    pending = _rows(db_session)[-1]
+    resolve_pending(db_session, pending.id, "ignore")  # 무시된 샘플은 기준에서 제외
+    assert last_cumulative_g(db_session, s.id) == 32.1

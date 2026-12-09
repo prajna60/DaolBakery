@@ -19,7 +19,11 @@ log = logging.getLogger("daol_mes.collector")
 def main() -> int:
     logging.basicConfig(stream=sys.stderr, level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    settings = load_settings()
+    try:
+        settings = load_settings()
+    except ValueError as e:  # 설정 오류(정규식·레지스터·통신 방식 등)는 즉시 알리고 멈춘다
+        log.error("%s", e)
+        return 2
     sf = make_session_factory(make_engine(settings.db.url))
     stop = threading.Event()
 

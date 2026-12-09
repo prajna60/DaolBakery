@@ -47,3 +47,5 @@ label.check { display: flex; gap: 8px; align-items: center; }
 .device-card .err, .banner a { color: #b00020; }
 .card { margin-bottom: 12px; }
 .live-weight.unstable { color: #999; }
+[hidden] { display: none !important; }
+.overload-warn { font-size: 1.3em; font-weight: bold; border: 2px solid #b00020; }

@@ -112,3 +112,17 @@ def test_overload_warn_once_and_rearm():
     again = feed_all(w, [2501.0])
     assert again[-1] == OverloadWarning(2501.0)
     assert isinstance(again[0], Suspect)
+
+
+def test_seeded_baseline_continues_stack():
+    # 재시작 후: 이미 32.1 g 가 올라가 있으면 같은 값은 무시되고 다음 투입만 기록
+    w = StackWeigher(32.0, WS, baseline=32.1)
+    assert w.baseline == 32.1
+    out = feed_all(w, [32.1, 64.5])
+    assert out == [Sample(32.4, 64.5)]
+
+
+def test_seeded_baseline_then_cleared():
+    w = StackWeigher(32.0, WS, baseline=64.5)
+    assert feed_all(w, [0.0]) == [Removed(0.0)]
+    assert w.baseline == 0.0

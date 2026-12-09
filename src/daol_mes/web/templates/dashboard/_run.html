@@ -6,7 +6,8 @@
   {% if run %}
   <p><strong>{{ run_item.name if run_item else '미등록 (' ~ run.plc_product_no ~ ')' }}</strong>
      / 시작 {{ run.started_at.strftime('%H:%M') }}
-     / 수량 <span data-live="plc.count">{{ run.qty }}</span></p>
+     / 수량 <span class="run-qty">{{ run.qty }}</span>
+     <small class="plc-count">(PLC 카운트 <span data-live="plc.count">{{ run.last_count if run.last_count is not none else '-' }}</span>)</small></p>
   <p>오늘 계획 대비:
     {% if today_row and today_row.plan_qty %}
     {{ today_row.actual_qty }} / {{ today_row.plan_qty }} ({{ '%.0f' % (today_row.rate * 100) }}%)

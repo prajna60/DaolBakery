@@ -41,3 +41,19 @@ def test_start_resolve_end_flow(login_as, db_session, items):
     assert "계량을 종료했습니다" in r.text
     db_session.expire_all()
     assert db_session.scalar(select(WeighSession)).memo == "끝"
+
+
+def test_overload_warning_rendered_server_side(login_as, db_session, items):
+    c = login_as("operator")
+    c.post("/weighing/start", data={"item_id": items[0].id, "production_date": "2026-12-09"})
+    s = quality.open_session(db_session)
+    quality.apply_events(db_session, s, [Sample(32.0, 2480.0)], now_kst())
+    db_session.commit()
+    part = c.get("/weighing/samples").text
+    assert "data-overload" in part and "계량대를 비워 주세요" not in part  # 기준(2500 g) 이하: 숨김
+    quality.apply_events(db_session, s, [Sample(32.5, 2512.5)], now_kst())
+    db_session.commit()
+    for text in (c.get("/weighing/samples").text, c.get("/weighing").text, c.get("/").text,
+                 c.get("/dashboard/weighing").text):
+        assert "계량대를 비워 주세요 (누적 2512.5 g)" in text
+    assert 'data-overload-limit="2500.0"' in part

@@ -18,7 +18,7 @@ from daol_mes.devices.scale_logic import StackWeigher, parse_scale_line
 from daol_mes.devices.scale_reader import ScaleReader
 from daol_mes.models import EventLog
 from daol_mes.services import notify
-from daol_mes.services.quality import apply_events, open_session
+from daol_mes.services.quality import apply_events, last_cumulative_g, open_session
 from daol_mes.timeutil import now_kst
 
 log = logging.getLogger(__name__)
@@ -97,7 +97,9 @@ def run_scale_worker(
                         weigher = None
                     else:
                         if weigher is None or weigher[0] != session.id:
-                            weigher = (session.id, StackWeigher(float(session.std_weight_g), w))
+                            # 재시작/DB 오류 뒤에는 이미 올라간 무게를 다시 기록하지 않도록 마지막 누적값에서 시작
+                            weigher = (session.id, StackWeigher(float(session.std_weight_g), w,
+                                                                last_cumulative_g(db, session.id)))
                         if reading.stable:
                             events = weigher[1].feed(reading)
                             if events:

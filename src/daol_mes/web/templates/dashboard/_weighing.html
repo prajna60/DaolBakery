@@ -1,6 +1,7 @@
 <div class="card">
   <h2>중량 계량</h2>
   {% if wsession %}
+  {% include "weighing/_overload.html" %}
   <p>{{ witem.name }} / 표준 {{ '%.1f' % wsession.std_weight_g }}g</p>
   <table>
     <thead><tr><th>순번</th><th>중량(g)</th><th>판정</th></tr></thead>

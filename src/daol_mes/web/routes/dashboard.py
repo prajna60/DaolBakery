@@ -22,18 +22,20 @@ def _run_ctx(db: Session) -> dict:
             "has_unclosed": unclosed is not None}
 
 
-def _session_ctx(db: Session) -> dict:
+def _session_ctx(request: Request, db: Session) -> dict:
     s = quality.open_session(db)
     samples = []
     if s is not None:
         samples = db.scalars(select(WeighSample).where(WeighSample.session_id == s.id)
                              .order_by(WeighSample.seq.desc()).limit(10)).all()
-    return {"wsession": s, "witem": db.get(Item, s.item_id) if s else None, "samples": samples}
+    limit = request.app.state.settings.weighing.overload_warn_g
+    return {"wsession": s, "witem": db.get(Item, s.item_id) if s else None, "samples": samples,
+            "overload_g": quality.overload_g(db, s, limit), "overload_limit_g": limit}
 
 
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return render(request, "dashboard.html", user, **_run_ctx(db), **_session_ctx(db))
+    return render(request, "dashboard.html", user, **_run_ctx(db), **_session_ctx(request, db))
 
 
 @router.get("/dashboard/run", response_class=HTMLResponse)
@@ -43,4 +45,4 @@ def run_fragment(request: Request, user: User = Depends(current_user), db: Sessi
 
 @router.get("/dashboard/weighing", response_class=HTMLResponse)
 def weighing_fragment(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return render(request, "dashboard/_weighing.html", user, **_session_ctx(db))
+    return render(request, "dashboard/_weighing.html", user, **_session_ctx(request, db))

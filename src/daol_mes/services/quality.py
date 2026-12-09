@@ -62,6 +62,23 @@ def _max_seq(db: Session, session_id: int) -> int:
     return max(rows, default=0)
 
 
+def last_cumulative_g(db: Session, session_id: int) -> float:
+    """세션의 마지막 기록/확인대기 샘플 누적 무게. 없으면 0 (저울 worker 재시작 시 기준값)."""
+    v = db.scalar(select(WeighSample.cumulative_g)
+                  .where(WeighSample.session_id == session_id,
+                         WeighSample.state.in_(("recorded", "pending")))
+                  .order_by(WeighSample.seq.desc(), WeighSample.id.desc()).limit(1))
+    return float(v) if v is not None else 0.0
+
+
+def overload_g(db: Session, session: WeighSession | None, limit_g: float) -> float | None:
+    """마지막 누적 무게가 과부하 경고 기준을 넘으면 그 값을, 아니면 None (화면 경고 표시용)."""
+    if session is None:
+        return None
+    cum = last_cumulative_g(db, session.id)
+    return cum if cum > limit_g else None
+
+
 def apply_events(db: Session, session: WeighSession, events: list[Event], now: datetime) -> None:
     seq = _max_seq(db, session.id)
     for e in events:

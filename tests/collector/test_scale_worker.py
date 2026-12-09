@@ -55,6 +55,18 @@ def test_scale_worker_records_stack(session_factory, db_session, open_weigh_sess
     assert [float(x.weight_g) for x in samples(db_session)] == [32.1, 32.4]
 
 
+def test_scale_worker_restart_seeds_baseline_from_last_sample(session_factory, db_session, open_weigh_session,
+                                                              stop, settings):
+    # 수집기 재시작 전 이미 32.1 g 한 개가 기록되어 있음
+    db_session.add(WeighSample(session_id=open_weigh_session.id, seq=1, measured_at=now_kst(),
+                               cumulative_g=32.1, weight_g=32.1, result="pass", discarded=False,
+                               flag="normal", state="recorded"))
+    db_session.commit()
+    run(session_factory, settings, stop, ["ST,GS,+0.0321kg", "ST,GS,+0.0645kg"])
+    rows = samples(db_session)
+    assert [(r.seq, float(r.weight_g), r.state) for r in rows] == [(1, 32.1, "recorded"), (2, 32.4, "recorded")]
+
+
 def test_scale_worker_survives_device_error(session_factory, db_session, open_weigh_session, stop, settings):
     r1 = FakeScaleReader(["ST,GS,+0.0321kg", DeviceError("끊김"), "x"], stop)
     r1.stop = type("S", (), {"set": lambda self: None})()
@@ -78,9 +90,10 @@ def test_scale_worker_db_error_drops_weigher(session_factory, db_session, open_w
 
     monkeypatch.setattr(scale_worker, "apply_events", flaky)
     run(session_factory, settings, stop, ["ST,GS,+0.0321kg", "ST,GS,+0.0645kg", "ST,GS,+0.0970kg"])
-    # 두 번째는 롤백, 세 번째는 새 weigher 기준 0에서 97.0 → 이중/이상 의심으로 pending
+    # 두 번째는 롤백, 세 번째는 새 weigher 가 마지막 기록(32.1)에서 시작 → 64.9 증가는 이중 의심 pending
     rows = samples(db_session)
     assert float(rows[0].weight_g) == 32.1 and len(rows) == 2
+    assert rows[1].state == "pending" and rows[1].flag == "double" and float(rows[1].weight_g) == 64.9
     assert db_session.scalar(select(EventLog).where(EventLog.level == "error")) is not None
 
 

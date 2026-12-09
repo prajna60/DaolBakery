@@ -1,4 +1,5 @@
 {% if session %}
+{% include "weighing/_overload.html" %}
 <p class="summary">측정 {{ counts.n }}개 / 합격 {{ counts.pass }} / 미달 {{ counts.under }} / 초과 {{ counts.over }}</p>
 <table>
   <thead><tr><th>순번</th><th>중량(g)</th><th>판정</th><th>구분</th><th></th></tr></thead>

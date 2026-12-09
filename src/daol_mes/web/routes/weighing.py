@@ -13,14 +13,16 @@ from daol_mes.web.deps import current_user, flash, get_db, render
 router = APIRouter()
 
 
-def _panel_ctx(db: Session, session: WeighSession | None) -> dict:
+def _panel_ctx(request: Request, db: Session, session: WeighSession | None) -> dict:
     samples = []
     if session is not None:
         samples = db.scalars(select(WeighSample).where(WeighSample.session_id == session.id)
                              .order_by(WeighSample.seq.desc())).all()
     rec = [s for s in samples if s.state == "recorded"]
     counts = {"n": len(rec), **{r: sum(s.result == r for s in rec) for r in ("pass", "under", "over")}}
-    return {"session": session, "samples": samples, "counts": counts}
+    limit = request.app.state.settings.weighing.overload_warn_g
+    return {"session": session, "samples": samples, "counts": counts,
+            "overload_g": quality.overload_g(db, session, limit), "overload_limit_g": limit}
 
 
 @router.get("/weighing", response_class=HTMLResponse)
@@ -31,12 +33,12 @@ def page(request: Request, user: User = Depends(current_user), db: Session = Dep
         Item.tol_lower_g.is_not(None), Item.tol_upper_g.is_not(None)).order_by(Item.code)).all()
     item = db.get(Item, session.item_id) if session else None
     return render(request, "weighing/index.html", user, products=products, item=item,
-                  today=now_kst().date().isoformat(), **_panel_ctx(db, session))
+                  today=now_kst().date().isoformat(), **_panel_ctx(request, db, session))
 
 
 @router.get("/weighing/samples", response_class=HTMLResponse)
 def samples(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return render(request, "weighing/_samples.html", user, **_panel_ctx(db, quality.open_session(db)))
+    return render(request, "weighing/_samples.html", user, **_panel_ctx(request, db, quality.open_session(db)))
 
 
 @router.post("/weighing/start")

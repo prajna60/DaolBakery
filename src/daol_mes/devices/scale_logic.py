@@ -67,13 +67,14 @@ Event = Union[Sample, Suspect, Removed, OverloadWarning]
 
 
 class StackWeigher:
-    def __init__(self, std_g: float, s: WeighingSettings):
+    def __init__(self, std_g: float, s: WeighingSettings, baseline: float = 0.0):
+        """baseline: 이미 계량대에 올라가 있는 누적 무게(g). 재시작 시 마지막 기록에서 이어 간다."""
         self._noise = round(s.noise_ratio * std_g, 1)
         self._double_low = round(s.double_low * std_g, 1)
         self._double_high = round(s.double_high * std_g, 1)
         self._zero_band = s.zero_band_g
         self._overload = s.overload_warn_g
-        self._baseline = 0.0
+        self._baseline = round(float(baseline), 1)
         self._overload_armed = True
 
     @property

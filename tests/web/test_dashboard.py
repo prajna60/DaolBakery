@@ -78,3 +78,14 @@ def test_events_list_and_filter(login_as, db_session):
     assert "연결됨" in r.text and "끊김" in r.text
     r = c.get("/events?level=error")
     assert "끊김" in r.text and "연결됨" not in r.text
+
+
+def test_run_qty_not_bound_to_raw_plc_count(login_as, db_session, item):
+    import re
+    r = _run(db_session, item, "running", 62)
+    r.last_count = 1234
+    db_session.commit()
+    text = login_as("operator").get("/dashboard/run").text
+    qty = re.search(r'<span class="run-qty"([^>]*)>(\d+)</span>', text)
+    assert qty and qty.group(2) == "62" and "data-live" not in qty.group(1)
+    assert re.search(r'PLC 카운트 <span data-live="plc.count">1234</span>', text)
