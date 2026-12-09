@@ -5,10 +5,12 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from daol_mes.models import User
+from daol_mes.labels import label
+from daol_mes.models import DeviceStatus, User
 
 WEB_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=WEB_DIR / "templates")
+templates.env.globals["label"] = label
 
 
 def get_db(request: Request) -> Iterator[Session]:
@@ -41,6 +43,19 @@ def flash(request: Request, message: str) -> None:
 
 def render(request: Request, name: str, user: User | None = None, status_code: int = 200, **ctx):
     ctx.setdefault("flash", request.session.pop("flash", None))
+    if user is not None and "devices" not in ctx:
+        ctx["devices"] = device_map(request)
     return templates.TemplateResponse(
         request, name, {"user": user, "path": request.url.path, **ctx}, status_code=status_code
     )
+
+
+def device_map(request: Request) -> dict[str, DeviceStatus | None]:
+    db = request.app.state.session_factory()
+    try:
+        rows = {d.device: d for d in db.query(DeviceStatus).all()}
+        for d in rows.values():
+            db.expunge(d)
+    finally:
+        db.close()
+    return {"plc": rows.get("plc"), "scale": rows.get("scale")}

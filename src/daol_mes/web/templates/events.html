@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}이벤트 로그{% endblock %}
+{% block content %}
+<form method="get" class="filter">
+  <label>수준
+    <select name="level" onchange="this.form.submit()">
+      <option value="">전체</option>
+      {% for code, text in levels.items() %}<option value="{{ code }}" {{ 'selected' if code == level }}>{{ text }}</option>{% endfor %}
+    </select>
+  </label>
+</form>
+<table>
+  <thead><tr><th>일시</th><th>출처</th><th>수준</th><th>내용</th></tr></thead>
+  <tbody>
+  {% for e in rows %}
+  <tr><td>{{ e.at.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ label('source', e.source) }}</td>
+      <td>{{ label('level', e.level) }}</td><td>{{ e.message }}</td></tr>
+  {% else %}
+  <tr><td colspan="4">이벤트가 없습니다.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,15 @@
+<div class="card">
+  <h2>중량 계량</h2>
+  {% if wsession %}
+  <p>{{ witem.name }} / 표준 {{ '%.1f' % wsession.std_weight_g }}g</p>
+  <table>
+    <thead><tr><th>순번</th><th>중량(g)</th><th>판정</th></tr></thead>
+    <tbody>
+    {% for s in samples %}
+    <tr><td>{{ s.seq }}</td><td>{{ '%.1f' % s.weight_g }}</td>
+        <td>{{ label('sample_state', s.state) if s.state != 'recorded' else label('result', s.result) }}</td></tr>
+    {% else %}<tr><td colspan="3">아직 측정값이 없습니다.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>진행 중인 계량이 없습니다.</p>{% endif %}
+</div>

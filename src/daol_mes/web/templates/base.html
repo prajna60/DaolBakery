@@ -6,10 +6,11 @@
   <title>{% block title %}{% endblock %} - 다올 MES</title>
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/vendor/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
 </head>
 <body>
 {% set menu = [("/", "현황"), ("/runs", "생산실적"), ("/weighing", "중량 계량"), ("/quality", "품질 조회"),
-               ("/plans", "생산계획"), ("/items", "기준정보"), ("/partners", "거래처")] %}
+               ("/plans", "생산계획"), ("/items", "기준정보"), ("/partners", "거래처"), ("/events", "이벤트 로그")] %}
 {% if user and user.role == "admin" %}{% set menu = menu + [("/users", "시스템")] %}{% endif %}
 <div class="layout">
   <nav class="side">
@@ -20,7 +21,11 @@
   </nav>
   <div class="main">
     <header class="top">
-      <div id="device-status"></div>
+      <div id="device-status">
+        {% for key in ("plc", "scale") %}{% set d = devices[key] if devices else none %}
+        <span class="dev"><span class="dot {{ 'on' if d and d.connected else 'off' }}" data-device="{{ key }}"></span>{{ label('device', key) }}</span>
+        {% endfor %}
+      </div>
       <div class="who">
         <span>{{ user.name }}</span>
         <form method="post" action="/logout"><button type="submit" class="btn">로그아웃</button></form>

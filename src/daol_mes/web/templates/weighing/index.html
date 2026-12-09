@@ -7,7 +7,7 @@
   <p>생산일자 {{ session.production_date.isoformat() }} / 표준 {{ '%.1f' % session.std_weight_g }}g
     (-{{ '%.1f' % session.tol_lower_g }} / +{{ '%.1f' % session.tol_upper_g }})</p>
   <div id="live-weight" class="live-weight">-</div>
-  <div id="samples" hx-get="/weighing/samples" hx-trigger="every 2s" hx-swap="innerHTML">
+  <div id="samples" hx-get="/weighing/samples" hx-trigger="live-scale from:body, every 10s" hx-swap="innerHTML">
     {% include "weighing/_samples.html" %}
   </div>
   <form method="post" action="/weighing/end" onsubmit="return confirm('계량을 종료하시겠습니까?')">

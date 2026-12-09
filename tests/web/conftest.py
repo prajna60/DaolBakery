@@ -9,7 +9,7 @@ from daol_mes.web.app import create_app
 
 @pytest.fixture
 def client(settings, db_session, _test_engine):
-    app = create_app(settings, make_session_factory(_test_engine))
+    app = create_app(settings, make_session_factory(_test_engine), start_listener=False)
     with TestClient(app) as c:
         yield c
 

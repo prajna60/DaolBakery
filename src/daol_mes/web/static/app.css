@@ -39,3 +39,11 @@ label.check { display: flex; gap: 8px; align-items: center; }
 .badge.discard { background: #b00020; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
 .badge.pending { background: #ffb300; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
 .chart-box { max-width: 900px; height: 320px; margin: 12px 0; }
+#device-status { display: flex; gap: 16px; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; background: #c62828; }
+.dot.on { background: #2e7d32; }
+.dash-devices { display: flex; gap: 12px; margin-bottom: 12px; }
+.device-card { display: flex; align-items: center; gap: 8px; }
+.device-card .err, .banner a { color: #b00020; }
+.card { margin-bottom: 12px; }
+.live-weight.unstable { color: #999; }
