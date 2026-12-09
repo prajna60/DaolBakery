@@ -4,6 +4,7 @@
 .DESCRIPTION
   파일명: daol_mes_YYYYMMDD_HHmm.dump (OutDir 에 저장, KeepDays 일 지난 *.dump 삭제)
   -WhatIf   실제 실행 없이 저장될 파일명과 삭제될 파일만 표시
+  -InstallDir 자동 백업 등록 시 스크립트가 있어야 하는 설치 폴더
   -Register 매일 23:30 에 자동 실행하는 작업 스케줄러 작업(SYSTEM 계정)을 등록 (관리자 권한 필요)
   DB 비밀번호는 config.toml 의 [db] url 에서 읽습니다.
 #>
@@ -13,6 +14,7 @@ param(
     [string]$PgBin = 'C:\Program Files\PostgreSQL\17\bin',
     [string]$DbName = 'daol_mes',
     [string]$DbUser = 'daol',
+    [string]$InstallDir = 'C:\DaolMES',
     [string]$ConfigPath = 'C:\DaolMES\config.toml',
     [switch]$WhatIf,
     [switch]$Register
@@ -43,6 +45,10 @@ try {
             $principalCheck = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
             if (-not $principalCheck.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
                 throw '관리자 권한이 필요합니다. PowerShell 을 "관리자 권한으로 실행" 하세요.'
+            }
+            $installFull = [System.IO.Path]::GetFullPath($InstallDir).TrimEnd('\') + '\'
+            if (-not ([System.IO.Path]::GetFullPath($PSCommandPath)).StartsWith($installFull, [System.StringComparison]::OrdinalIgnoreCase)) {
+                throw "자동 백업은 설치 폴더($InstallDir)에 있는 스크립트로만 등록할 수 있습니다. $InstallDir\scripts\windows\backup.ps1 로 다시 실행하세요."
             }
             $argLine = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -OutDir "{1}" -KeepDays {2} -PgBin "{3}" -DbName {4} -DbUser {5} -ConfigPath "{6}"' -f `
                 $PSCommandPath, $OutDir, $KeepDays, $PgBin, $DbName, $DbUser, $ConfigPath

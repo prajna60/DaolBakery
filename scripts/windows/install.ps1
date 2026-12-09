@@ -114,8 +114,8 @@ try {
         $secretKey = New-RandomString 48
         $text = [System.IO.File]::ReadAllText((Join-Path $InstallDir 'config.example.toml'), [System.Text.Encoding]::UTF8)
         $url = "postgresql+psycopg://${DbUser}:${dbPassword}@localhost:5432/${DbName}"
-        $text = [regex]::Replace($text, '(?m)^url\s*=\s*"[^"]*"', { param($m) "url = `"$url`"" })
-        $text = [regex]::Replace($text, '(?m)^secret_key\s*=\s*"[^"]*"', { param($m) "secret_key = `"$secretKey`"" })
+        $text = [regex]::new('^url\s*=\s*"[^"]*"', 'Multiline').Replace($text, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) "url = `"$url`"" }, 1)
+        $text = [regex]::new('^secret_key\s*=\s*"[^"]*"', 'Multiline').Replace($text, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) "secret_key = `"$secretKey`"" }, 1)
         [System.IO.File]::WriteAllText($configPath, $text, $Utf8NoBom)
         Write-Ok 'config.toml 생성 (비밀키·DB 비밀번호 무작위 생성)'
     }
