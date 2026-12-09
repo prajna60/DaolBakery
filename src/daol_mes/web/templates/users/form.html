@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ "사용자 수정" if target else "사용자 등록" }}{% endblock %}
+{% block content %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% set v = values or {} %}
+<form method="post" action="{{ '/users/%d' % target.id if target else '/users' }}" class="card form">
+  {% if target %}
+  <p>아이디: <strong>{{ target.login_id }}</strong></p>
+  {% else %}
+  <label>아이디<input name="login_id" value="{{ v.login_id or '' }}" required></label>
+  {% endif %}
+  <label>이름<input name="name" value="{{ target.name if target else (v.name or '') }}" required></label>
+  {% set cur = target.role if target else (v.role or 'operator') %}
+  <label>권한
+    <select name="role">
+      {% for k, t in roles.items() %}<option value="{{ k }}" {{ 'selected' if k == cur }}>{{ t }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>{{ "새 비밀번호 (변경 시에만 입력)" if target else "비밀번호" }}
+    <input name="password" type="password" {{ "" if target else "required" }}>
+  </label>
+  {% if target %}<label class="check"><input type="checkbox" name="active" {{ 'checked' if target.active }}> 사용(활성)</label>{% endif %}
+  <div><button type="submit" class="btn primary">저장</button> <a class="btn" href="/users">취소</a></div>
+</form>
+{% endblock %}

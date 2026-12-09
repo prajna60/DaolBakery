@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} - 다올 MES</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/vendor/htmx.min.js" defer></script>
+</head>
+<body>
+{% set menu = [("/", "현황"), ("/runs", "생산실적"), ("/weighing", "중량 계량"), ("/quality", "품질 조회"),
+               ("/plans", "생산계획"), ("/items", "기준정보"), ("/partners", "거래처")] %}
+{% if user and user.role == "admin" %}{% set menu = menu + [("/users", "시스템")] %}{% endif %}
+<div class="layout">
+  <nav class="side">
+    <div class="brand">다올 베이커리</div>
+    {% for href, text in menu %}
+    <a href="{{ href }}" class="{{ 'active' if (path == href or (href != '/' and path.startswith(href))) }}">{{ text }}</a>
+    {% endfor %}
+  </nav>
+  <div class="main">
+    <header class="top">
+      <div id="device-status"></div>
+      <div class="who">
+        <span>{{ user.name }}</span>
+        <form method="post" action="/logout"><button type="submit" class="btn">로그아웃</button></form>
+      </div>
+    </header>
+    <main class="content">
+      <h1>{% block heading %}{{ self.title() }}{% endblock %}</h1>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+</body>
+</html>

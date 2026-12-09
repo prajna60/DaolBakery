@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}사용자 관리{% endblock %}
+{% block content %}
+<p><a class="btn primary" href="/users/new">사용자 등록</a></p>
+<table>
+  <thead><tr><th>아이디</th><th>이름</th><th>권한</th><th>상태</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.login_id }}</td><td>{{ u.name }}</td><td>{{ roles[u.role] }}</td>
+    <td>{{ "사용" if u.active else "비활성" }}</td>
+    <td><a class="btn" href="/users/{{ u.id }}/edit">수정</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

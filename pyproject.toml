@@ -28,6 +28,9 @@ dev = ["pytest", "pytest-asyncio", "httpx"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+daol_mes = ["web/templates/**/*", "web/static/**/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = '-m "not integration"'

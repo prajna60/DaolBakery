@@ -1,0 +1,40 @@
+from collections.abc import Iterator
+from pathlib import Path
+
+from fastapi import Depends, HTTPException, Request
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
+
+from daol_mes.models import User
+
+WEB_DIR = Path(__file__).parent
+templates = Jinja2Templates(directory=WEB_DIR / "templates")
+
+
+def get_db(request: Request) -> Iterator[Session]:
+    db = request.app.state.session_factory()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def current_user(request: Request, db: Session = Depends(get_db)) -> User:
+    uid = request.session.get("user_id")
+    user = db.get(User, uid) if uid else None
+    if user is None or not user.active:
+        request.session.clear()
+        raise HTTPException(status_code=303, headers={"Location": "/login"})
+    return user
+
+
+def require_admin(user: User = Depends(current_user)) -> User:
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="관리자 권한이 필요합니다.")
+    return user
+
+
+def render(request: Request, name: str, user: User | None = None, status_code: int = 200, **ctx):
+    return templates.TemplateResponse(
+        request, name, {"user": user, "path": request.url.path, **ctx}, status_code=status_code
+    )
