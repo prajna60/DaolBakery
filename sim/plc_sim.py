@@ -74,26 +74,6 @@ class PlcState:
     def set_count(self, n: int) -> None:
         self.put(COUNT_ADDR, n)
 
-    def inc(self) -> None:
-        with self._lock:
-            self.put(COUNT_ADDR, (self.get(COUNT_ADDR) + 1) % 65536)
-
-    def go(self, rate: float) -> None:
-        self.stop_go()
-        ev = threading.Event()
-        self._go_stop = ev
-
-        def loop() -> None:
-            while not ev.wait(1.0 / rate):
-                self.inc()
-
-        threading.Thread(target=loop, daemon=True).start()
-
-    def stop_go(self) -> None:
-        if self._go_stop:
-            self._go_stop.set()
-            self._go_stop = None
-
 
 def run_command(st: PlcState, line: str) -> bool:
     """명령 1개 실행. 종료 명령이면 False."""
