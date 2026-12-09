@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}생산계획{% endblock %}
+{% block content %}
+<div class="filters">
+  <a class="btn primary" href="/plans/new">계획 등록</a>
+  <form method="get" action="/plans">
+    <input type="date" name="from" value="{{ start }}"> ~ <input type="date" name="to" value="{{ end }}">
+    <select name="item_id">
+      <option value="">제품 전체</option>
+      {% for p in products %}<option value="{{ p.id }}" {{ 'selected' if p.id | string == item_id }}>{{ p.name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn">조회</button>
+    <a class="btn" href="/plans.xlsx?from={{ start }}&to={{ end }}&item_id={{ item_id | urlencode }}">엑셀 다운로드</a>
+  </form>
+</div>
+<table>
+  <thead><tr><th>계획일자</th><th>제품코드</th><th>제품명</th><th>계획수량</th><th>비고</th><th></th></tr></thead>
+  <tbody>
+  {% for p, i in rows %}
+  <tr>
+    <td>{{ p.plan_date.isoformat() }}</td><td>{{ i.code }}</td><td>{{ i.name }}</td><td>{{ p.plan_qty }}</td><td>{{ p.memo or '' }}</td>
+    <td>
+      <a class="btn" href="/plans/{{ p.id }}/edit">수정</a>
+      <form method="post" action="/plans/{{ p.id }}/delete" class="inline" onsubmit="return confirm('삭제하시겠습니까?')"><button type="submit" class="btn">삭제</button></form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">해당 기간의 생산계획이 없습니다.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

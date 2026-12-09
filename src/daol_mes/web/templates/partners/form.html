@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ "거래처 수정" if target else "거래처 등록" }}{% endblock %}
+{% block content %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% set v = values or {} %}
+{% macro val(field) %}{{ v[field] if values else (target[field] if target and target[field] is not none else '') }}{% endmacro %}
+<form method="post" action="{{ '/partners/%d' % target.id if target else '/partners' }}" class="card form wide">
+  <label>코드<input name="code" value="{{ val('code') }}" required></label>
+  <label>거래처명<input name="name" value="{{ val('name') }}" required></label>
+  {% set cur = v.partner_type if values else (target.partner_type if target else 'purchase') %}
+  <label>구분
+    <select name="partner_type">
+      {% for k, t in types.items() %}<option value="{{ k }}" {{ 'selected' if k == cur }}>{{ t }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>사업자번호<input name="biz_no" value="{{ val('biz_no') }}"></label>
+  <label>대표자<input name="ceo" value="{{ val('ceo') }}"></label>
+  <label>전화<input name="phone" value="{{ val('phone') }}"></label>
+  <label>주소<input name="address" value="{{ val('address') }}"></label>
+  <label>담당자<input name="contact" value="{{ val('contact') }}"></label>
+  <label>비고<textarea name="memo">{{ val('memo') }}</textarea></label>
+  {% if target %}<label class="check"><input type="checkbox" name="active" {{ 'checked' if (v.active if values else target.active) }}> 사용</label>{% endif %}
+  <div><button type="submit" class="btn primary">저장</button> <a class="btn" href="/partners">취소</a></div>
+</form>
+{% endblock %}

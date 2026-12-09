@@ -1,0 +1,32 @@
+{% if session %}
+{% include "weighing/_overload.html" %}
+<p class="summary">측정 {{ counts.n }}개 / 합격 {{ counts.pass }} / 미달 {{ counts.under }} / 초과 {{ counts.over }}</p>
+<table>
+  <thead><tr><th>순번</th><th>중량(g)</th><th>판정</th><th>구분</th><th></th></tr></thead>
+  <tbody>
+  {% for s in samples %}
+  <tr>
+    <td>{{ s.seq }}</td><td>{{ '%.1f' % s.weight_g }}</td>
+    <td>
+      {% if s.state == 'pending' %}<span class="res-pending">확인필요</span> <span class="badge pending">확인필요</span>
+      {% elif s.state == 'ignored' %}제외
+      {% elif s.result == 'pass' %}<span class="res-pass">합격</span>
+      {% else %}<span class="res-bad">{{ '미달' if s.result == 'under' else '초과' }}</span> <span class="badge discard">폐기</span>{% endif %}
+    </td>
+    <td>{{ {'normal': '정상', 'double': '동시적재 의심', 'abnormal': '비정상'}[s.flag] }}</td>
+    <td>
+      {% if s.state == 'pending' %}
+      <form method="post" action="/weighing/samples/{{ s.id }}/resolve" class="inline">
+        <button class="btn" name="action" value="ignore">버리기</button>
+        <button class="btn" name="action" value="as_one">1개로 기록</button>
+        <button class="btn" name="action" value="split_two">2개로 나누기</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">아직 측정값이 없습니다.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}

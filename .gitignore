@@ -5,3 +5,7 @@ __pycache__/
 config.local.toml
 *.log
 .pytest_cache/
+.superpowers/
+*.egg-info/
+config.toml
+.venv*/

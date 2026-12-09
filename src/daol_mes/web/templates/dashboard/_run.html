@@ -1,0 +1,33 @@
+{% if has_unclosed %}
+<p class="error banner">종료되지 않은 작업이 있습니다. <a href="/runs?status=unclosed">목록 보기</a></p>
+{% endif %}
+<div class="card">
+  <h2>진행 작업</h2>
+  {% if run %}
+  <p><strong>{{ run_item.name if run_item else '미등록 (' ~ run.plc_product_no ~ ')' }}</strong>
+     / 시작 {{ run.started_at.strftime('%H:%M') }}
+     / 수량 <span class="run-qty">{{ run.qty }}</span>
+     <small class="plc-count">(PLC 카운트 <span data-live="plc.count">{{ run.last_count if run.last_count is not none else '-' }}</span>)</small></p>
+  <p>오늘 계획 대비:
+    {% if today_row and today_row.plan_qty %}
+    {{ today_row.actual_qty }} / {{ today_row.plan_qty }} ({{ '%.0f' % (today_row.rate * 100) }}%)
+    {% else %}계획 없음{% endif %}</p>
+  <form method="post" action="/runs/{{ run.id }}/end" onsubmit="return confirm('작업을 종료하시겠습니까?')">
+    <button type="submit" class="btn primary">작업 종료</button>
+  </form>
+  {% else %}
+  <p>진행 중인 작업이 없습니다.</p>
+  {% endif %}
+</div>
+<div class="card">
+  <h2>오늘 계획/실적</h2>
+  <table>
+    <thead><tr><th>제품</th><th>계획</th><th>실적</th><th>달성률</th></tr></thead>
+    <tbody>
+    {% for r in summary %}
+    <tr><td>{{ r.item_name }}</td><td>{{ r.plan_qty if r.plan_qty is not none else '계획 없음' }}</td><td>{{ r.actual_qty }}</td>
+        <td>{{ ('%.0f%%' % (r.rate * 100)) if r.rate is not none else '-' }}</td></tr>
+    {% else %}<tr><td colspan="4">오늘 기록이 없습니다.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>

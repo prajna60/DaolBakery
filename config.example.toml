@@ -1,0 +1,46 @@
+# 다올 베이커리 MES 설정 예시. config.toml 로 복사해서 사용한다.
+
+# 데이터베이스 연결
+[db]
+url = "postgresql+psycopg://daol:daol@localhost:5432/daol_mes"
+
+# 웹 서버
+[web]
+host = "0.0.0.0"
+port = 8000
+secret_key = "change-me"   # 세션 서명 키. 운영 시 반드시 변경
+
+# PLC(Modbus) 수집
+[plc]
+enabled = true
+transport = "serial"       # "serial" 또는 "tcp"
+port = "COM3"              # serial 사용 시 포트
+host = "127.0.0.1"         # tcp 사용 시 주소
+tcp_port = 5020
+framer = "ascii"           # "ascii" 또는 "rtu"
+baudrate = 9600
+bytesize = 7
+parity = "E"
+stopbits = 1
+slave = 1
+product_register = 1000    # 제품 번호 레지스터
+count_register = 1002      # 생산 수량 레지스터
+poll_interval_s = 0.5
+
+# 저울(시리얼) 수집
+[scale]
+enabled = true
+url = "COM4"
+baudrate = 9600
+bytesize = 8
+parity = "N"
+stopbits = 1
+line_regex = '^(?P<state>ST|US),(?P<kind>GS|NT),(?P<value>[+-]?\s*[\d.]+)\s*(?P<unit>kg|g)'
+
+# 계량 판정 기준
+[weighing]
+noise_ratio = 0.3          # 노이즈로 보는 비율
+double_low = 1.6           # 이중 투입 하한 배수
+double_high = 2.4          # 이중 투입 상한 배수
+zero_band_g = 1.0          # 영점 허용 범위(g)
+overload_warn_g = 2500     # 과부하 경고(g)

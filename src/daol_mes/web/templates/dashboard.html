@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}현황{% endblock %}
+{% block content %}
+<div class="dash-devices">
+  {% for key in ("plc", "scale") %}
+  {% set d = devices[key] %}
+  <div class="card device-card">
+    <span class="dot {{ 'on' if d and d.connected else 'off' }}" data-device-dot="{{ key }}"></span>
+    <strong>{{ label('device', key) }}</strong>
+    <span data-device-text="{{ key }}">{{ '연결됨' if d and d.connected else '연결 끊김' }}</span>
+    {% if d and d.last_error and not d.connected %}<small class="err">{{ d.last_error }}</small>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+<div id="dash-run" hx-get="/dashboard/run" hx-trigger="live-runs from:body, every 30s" hx-swap="innerHTML">
+  {% include "dashboard/_run.html" %}
+</div>
+<div id="dash-weighing" hx-get="/dashboard/weighing" hx-trigger="live-scale from:body, every 30s" hx-swap="innerHTML">
+  {% include "dashboard/_weighing.html" %}
+</div>
+{% endblock %}

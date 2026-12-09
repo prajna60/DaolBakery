@@ -1,0 +1,4 @@
+{# 과부하 경고 (설계서 6.2). app.js 가 overload/removed/session 메시지로 보이기·숨기기를 갱신한다. #}
+<p class="error banner overload-warn" data-overload data-overload-limit="{{ overload_limit_g }}"{% if overload_g is none %} hidden{% endif %}>
+  {%- if overload_g is not none %}계량대를 비워 주세요 (누적 {{ '%.1f' % overload_g }} g){% endif -%}
+</p>

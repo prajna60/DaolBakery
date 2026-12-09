@@ -1,0 +1,40 @@
+# 개발용 설정 (시뮬레이터 연결). 사용: DAOL_MES_CONFIG=config.dev.toml
+[db]
+url = "postgresql+psycopg://daol:daol@localhost:5432/daol_mes"
+
+[web]
+host = "127.0.0.1"
+port = 8000
+secret_key = "dev-secret"
+
+[plc]
+enabled = true
+transport = "tcp"
+port = "COM3"
+host = "127.0.0.1"
+tcp_port = 5020
+framer = "ascii"           # 시뮬레이터도 ASCII 프레이밍(TCP)으로 동작
+baudrate = 9600
+bytesize = 7
+parity = "E"
+stopbits = 1
+slave = 1
+product_register = 1000
+count_register = 1002
+poll_interval_s = 0.5
+
+[scale]
+enabled = true
+url = "socket://127.0.0.1:7001"
+baudrate = 9600
+bytesize = 8
+parity = "N"
+stopbits = 1
+line_regex = '^(?P<state>ST|US),(?P<kind>GS|NT),(?P<value>[+-]?\s*[\d.]+)\s*(?P<unit>kg|g)'
+
+[weighing]
+noise_ratio = 0.3
+double_low = 1.6
+double_high = 2.4
+zero_band_g = 1.0
+overload_warn_g = 2500

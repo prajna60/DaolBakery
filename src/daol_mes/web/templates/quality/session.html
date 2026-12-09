@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}계량 세션 {{ s.id }}{% endblock %}
+{% block content %}
+<p><a href="/quality">&larr; 품질 조회</a></p>
+<p>{{ item.code }} {{ item.name }} / 생산일자 {{ s.production_date.isoformat() }} /
+  표준 {{ '%.1f' % s.std_weight_g }}g (-{{ '%.1f' % s.tol_lower_g }} / +{{ '%.1f' % s.tol_upper_g }}) /
+  {{ fmt(s.started_at) }} ~ {{ fmt(s.ended_at) }}</p>
+{% if s.memo %}<p>메모: {{ s.memo }}</p>{% endif %}
+<table>
+  <thead><tr><th>순번</th><th>측정시각</th><th>중량(g)</th><th>판정</th><th>폐기</th><th>구분</th><th>상태</th></tr></thead>
+  <tbody>
+  {% for m in samples %}
+  <tr><td>{{ m.seq }}</td><td>{{ fmt(m.measured_at) }}</td><td>{{ '%.1f' % m.weight_g }}</td>
+    <td>{{ {'pass': '합격', 'under': '미달', 'over': '초과'}.get(m.result, '') }}</td>
+    <td>{{ '폐기' if m.discarded }}</td>
+    <td>{{ {'normal': '정상', 'double': '동시적재 의심', 'abnormal': '비정상'}[m.flag] }}</td>
+    <td>{{ {'recorded': '기록', 'pending': '확인필요', 'ignored': '제외'}[m.state] }}</td></tr>
+  {% else %}
+  <tr><td colspan="7">측정값이 없습니다.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

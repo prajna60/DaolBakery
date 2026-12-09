@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}품질 조회{% endblock %}
+{% block content %}
+<div class="filters">
+  <form method="get" action="/quality">
+    <input type="date" name="from" value="{{ start }}"> ~ <input type="date" name="to" value="{{ end }}">
+    <select name="item_id">
+      <option value="">제품 전체</option>
+      {% for p in products %}<option value="{{ p.id }}" {{ 'selected' if p.id | string == item_id }}>{{ p.name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn">조회</button>
+    <a class="btn" href="/quality.xlsx?from={{ start }}&to={{ end }}&item_id={{ item_id | urlencode }}">엑셀 다운로드</a>
+  </form>
+</div>
+<table>
+  <thead><tr><th>제품코드</th><th>제품명</th><th>측정수</th><th>평균(g)</th><th>표준편차(g)</th><th>미달</th><th>초과</th><th>불량률(%)</th></tr></thead>
+  <tbody>
+  {% for s in stats %}
+  <tr><td>{{ s.item_code }}</td><td>{{ s.item_name }}</td><td>{{ s.n }}</td><td>{{ '%.2f' % s.mean }}</td>
+    <td>{{ '' if s.stdev is none else '%.2f' % s.stdev }}</td><td>{{ s.under }}</td><td>{{ s.over }}</td>
+    <td>{{ '%.1f' % (s.defect_rate * 100) }}</td></tr>
+  {% else %}
+  <tr><td colspan="8">해당 기간의 측정 데이터가 없습니다.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>추이 그래프</h2>
+{% if trend %}
+<div class="chart-box"><canvas id="trend-chart"></canvas></div>
+<script type="application/json" id="trend-data">{{ trend | tojson }}</script>
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script>
+(function () {
+  var d = JSON.parse(document.getElementById("trend-data").textContent);
+  var flat = function (v) { return d.labels.map(function () { return v; }); };
+  var line = function (label, data, color, dash) {
+    return {label: label, data: data, borderColor: color, backgroundColor: color, borderDash: dash || [],
+            pointRadius: dash ? 0 : 3, tension: 0.2};
+  };
+  var sets = [line("평균", d.mean, "#1565c0"), line("최소", d.min, "#78909c"), line("최대", d.max, "#78909c")];
+  if (d.std !== null) {
+    sets.push(line("표준중량", flat(d.std), "#2e7d32", [6, 4]));
+    sets.push(line("하한", flat(d.lower), "#c62828", [2, 4]));
+    sets.push(line("상한", flat(d.upper), "#c62828", [2, 4]));
+  }
+  new Chart(document.getElementById("trend-chart"), {
+    type: "line", data: {labels: d.labels, datasets: sets},
+    options: {responsive: true, maintainAspectRatio: false}
+  });
+})();
+</script>
+{% else %}
+<p>제품을 선택하면 추이 그래프가 표시됩니다</p>
+{% endif %}
+<h2>계량 세션</h2>
+<table>
+  <thead><tr><th>생산일자</th><th>제품</th><th>시작</th><th>종료</th><th>상태</th><th>메모</th></tr></thead>
+  <tbody>
+  {% for ws, it in sessions %}
+  <tr><td><a href="/quality/sessions/{{ ws.id }}">{{ ws.production_date.isoformat() }}</a></td><td>{{ it.name }}</td>
+    <td>{{ fmt(ws.started_at) }}</td><td>{{ fmt(ws.ended_at) }}</td>
+    <td>{{ '진행중' if ws.status == 'open' else '종료' }}</td><td>{{ ws.memo or '' }}</td></tr>
+  {% else %}
+  <tr><td colspan="6">해당 기간의 계량 세션이 없습니다.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
