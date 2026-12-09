@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}중량 계량{% endblock %}
+{% block content %}
+{% if session %}
+<div class="panel">
+  <h2>{{ item.code }} {{ item.name }}</h2>
+  <p>생산일자 {{ session.production_date.isoformat() }} / 표준 {{ '%.1f' % session.std_weight_g }}g
+    (-{{ '%.1f' % session.tol_lower_g }} / +{{ '%.1f' % session.tol_upper_g }})</p>
+  <div id="live-weight" class="live-weight">-</div>
+  <div id="samples" hx-get="/weighing/samples" hx-trigger="every 2s" hx-swap="innerHTML">
+    {% include "weighing/_samples.html" %}
+  </div>
+  <form method="post" action="/weighing/end" onsubmit="return confirm('계량을 종료하시겠습니까?')">
+    <label>메모<textarea name="memo" rows="2"></textarea></label>
+    <button type="submit" class="btn primary">계량 종료</button>
+  </form>
+</div>
+{% else %}
+<form method="post" action="/weighing/start" class="form">
+  <label>제품
+    <select name="item_id" required>
+      <option value="">선택</option>
+      {% for p in products %}<option value="{{ p.id }}">{{ p.code }} {{ p.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>생산일자<input type="date" name="production_date" value="{{ today }}" required></label>
+  <button type="submit" class="btn primary">계량 시작</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -32,3 +32,10 @@ label.check { display: flex; gap: 8px; align-items: center; }
 .filters form { display: contents; }
 .form.wide { max-width: 640px; }
 .inline { display: inline; margin: 0; }
+.live-weight { font-size: 64px; font-weight: bold; margin: 8px 0; }
+.res-pass { color: #1b5e20; }
+.res-bad { color: #b00020; }
+.res-pending { color: #b26a00; }
+.badge.discard { background: #b00020; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+.badge.pending { background: #ffb300; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+.chart-box { max-width: 900px; height: 320px; margin: 12px 0; }
