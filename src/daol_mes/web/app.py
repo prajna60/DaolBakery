@@ -9,7 +9,7 @@ from daol_mes.config import Settings, load_settings
 from daol_mes.db import make_engine, make_session_factory
 from daol_mes.models import User
 from daol_mes.web import deps
-from daol_mes.web.routes import auth, items, partners, users
+from daol_mes.web.routes import auth, items, partners, plans, users
 
 
 def create_app(settings: Settings, session_factory: sessionmaker[Session] | None = None) -> FastAPI:
@@ -24,6 +24,7 @@ def create_app(settings: Settings, session_factory: sessionmaker[Session] | None
     app.include_router(users.router)
     app.include_router(items.router)
     app.include_router(partners.router)
+    app.include_router(plans.router)
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request, user: User = Depends(deps.current_user)):
