@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}생산실적{% endblock %}
+{% block content %}
+<div class="filters">
+  <a class="btn primary" href="/runs/new">수동 등록</a>
+  <form method="get" action="/runs">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <input type="date" name="from" value="{{ start }}"> ~ <input type="date" name="to" value="{{ end }}">
+    <select name="item_id">
+      <option value="">제품 전체</option>
+      {% for p in products %}<option value="{{ p.id }}" {{ 'selected' if p.id | string == item_id }}>{{ p.name }}</option>{% endfor %}
+    </select>
+    <select name="status">
+      <option value="">상태 전체</option>
+      {% for k, t in statuses.items() %}<option value="{{ k }}" {{ 'selected' if k == status }}>{{ t }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn">조회</button>
+    <a class="btn" href="/runs.xlsx?from={{ start }}&to={{ end }}&item_id={{ item_id | urlencode }}&status={{ status | urlencode }}">엑셀 다운로드</a>
+  </form>
+</div>
+{% set q = "from=%s&to=%s&item_id=%s&status=%s" % (start, end, item_id | urlencode, status | urlencode) %}
+<div class="tabs">
+  <a class="btn {{ 'primary' if tab == 'runs' }}" href="/runs?{{ q }}&tab=runs">작업 목록</a>
+  <a class="btn {{ 'primary' if tab == 'summary' }}" href="/runs?{{ q }}&tab=summary">일자별 합계</a>
+</div>
+{% if tab == 'summary' %}
+<table>
+  <thead><tr><th>일자</th><th>제품코드</th><th>제품명</th><th>계획수량</th><th>실적수량</th><th>달성률(%)</th></tr></thead>
+  <tbody>
+  {% for s in summary %}
+  <tr><td>{{ s.work_date.isoformat() }}</td><td>{{ s.item_code }}</td><td>{{ s.item_name }}</td>
+    <td>{{ '' if s.plan_qty is none else s.plan_qty }}</td><td>{{ s.actual_qty }}</td>
+    <td>{{ '' if s.rate is none else '%.1f' % (s.rate * 100) }}</td></tr>
+  {% else %}
+  <tr><td colspan="6">해당 기간의 실적이 없습니다.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<table>
+  <thead><tr><th>작업일자</th><th>제품코드</th><th>제품명</th><th>시작</th><th>종료</th><th>상태</th><th>동작횟수</th><th>실적수량</th><th>구분</th><th>비고</th><th></th></tr></thead>
+  <tbody>
+  {% for r, i in rows %}
+  {% set code, name = item_text(r, i) %}
+  <tr>
+    <td>{{ r.work_date.isoformat() }}</td><td>{{ code }}</td><td>{{ name }}</td>
+    <td>{{ fmt(r.started_at) }}</td><td>{{ fmt(r.ended_at) }}</td>
+    <td><span class="badge {{ r.status }}">{{ statuses[r.status] }}</span></td>
+    <td>{{ r.cycles }}</td><td>{{ r.qty }}</td>
+    <td>{{ '수동' if r.source == 'manual' else 'PLC' }}{{ ' (수정됨)' if r.hand_modified }}</td>
+    <td>{{ r.memo or '' }}</td>
+    <td>
+      {% if r.status in ('running', 'unclosed') %}
+      <form method="post" action="/runs/{{ r.id }}/end" class="inline" onsubmit="return confirm('작업을 종료하시겠습니까?')"><button type="submit" class="btn primary">작업 종료</button></form>
+      {% endif %}
+      <a class="btn" href="/runs/{{ r.id }}/edit">수정</a>
+      <form method="post" action="/runs/{{ r.id }}/delete" class="inline" onsubmit="return confirm('삭제하시겠습니까?')"><button type="submit" class="btn">삭제</button></form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="11">해당 기간의 작업이 없습니다.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

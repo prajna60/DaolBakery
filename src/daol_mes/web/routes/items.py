@@ -9,6 +9,7 @@ from daol_mes.excel import Sheet, to_xlsx, xlsx_response
 from daol_mes.labels import LABELS, label
 from daol_mes.timeutil import now_kst
 from daol_mes.models import Item, Partner, ProductionPlan, ProductionRun, User, WeighSession
+from daol_mes.services import production
 from daol_mes.web.deps import current_user, flash, get_db, render
 
 router = APIRouter()
@@ -155,7 +156,11 @@ def _save(request, user, db, target, f, active):
     for k, v in data.items():
         setattr(target, k, v)
     target.active = active
+    db.flush()
+    linked = production.link_unregistered(db, target) if target.plc_product_no is not None else 0
     db.commit()
+    if linked:
+        flash(request, f"미등록 작업 {linked}건을 연결했습니다")
     return RedirectResponse("/items", status_code=303)
 
 

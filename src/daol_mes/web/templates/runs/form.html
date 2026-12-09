@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ "생산실적 수정" if target else "생산실적 수동 등록" }}{% endblock %}
+{% block content %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% set v = values or {} %}
+{% set d = v.work_date if values else today %}
+{% set sel = v.item_id if values else (target.item_id | string if target else '') %}
+{% set qty = v.qty if values else (target.qty if target else '') %}
+{% set memo = v.memo if values else (target.memo or '' if target else '') %}
+<form method="post" action="{{ '/runs/%d' % target.id if target else '/runs' }}" class="card form wide">
+  {% if target %}
+  <p>작업일자: {{ target.work_date.isoformat() }}{% if target.item_id is none %} / 미등록 ({{ target.plc_product_no }}){% endif %}</p>
+  {% else %}
+  <label>작업일자<input type="date" name="work_date" value="{{ d }}" required></label>
+  {% endif %}
+  <label>제품
+    <select name="item_id" required>
+      <option value="">(선택)</option>
+      {% for p in products %}<option value="{{ p.id }}" {{ 'selected' if p.id | string == sel }}>{{ p.code }} {{ p.name }}{{ '' if p.active else ' (사용안함)' }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>실적수량<input name="qty" type="number" min="0" value="{{ qty }}" required></label>
+  <label>비고<textarea name="memo">{{ memo }}</textarea></label>
+  <div><button type="submit" class="btn primary">저장</button> <a class="btn" href="/runs">취소</a></div>
+</form>
+{% endblock %}
