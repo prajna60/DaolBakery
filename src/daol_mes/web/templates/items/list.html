@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}기준정보{% endblock %}
+{% block content %}
+<div class="filters">
+  <a class="btn primary" href="/items/new">품목 등록</a>
+  <form method="get" action="/items">
+    <input name="q" value="{{ q }}" placeholder="코드/품명 검색">
+    <select name="type">
+      <option value="">구분 전체</option>
+      {% for k, t in types.items() %}<option value="{{ k }}" {{ 'selected' if k == type }}>{{ t }}</option>{% endfor %}
+    </select>
+    <select name="active">
+      <option value="" {{ 'selected' if active == '' }}>사용 전체</option>
+      <option value="1" {{ 'selected' if active == '1' }}>사용</option>
+      <option value="0" {{ 'selected' if active == '0' }}>사용안함</option>
+    </select>
+    <button type="submit" class="btn">조회</button>
+    <a class="btn" href="/items.xlsx?q={{ q | urlencode }}&type={{ type | urlencode }}&active={{ active | urlencode }}">엑셀 다운로드</a>
+  </form>
+</div>
+<table>
+  <thead><tr><th>코드</th><th>품명</th><th>구분</th><th>단위</th><th>PLC 번호</th><th>표준중량(g)</th><th>허용편차(g)</th><th>상태</th><th></th></tr></thead>
+  <tbody>
+  {% for i in items %}
+  <tr>
+    <td>{{ i.code }}</td><td>{{ i.name }}</td><td>{{ types[i.item_type] }}</td><td>{{ i.unit }}</td>
+    <td>{{ i.plc_product_no if i.plc_product_no is not none else '' }}</td>
+    <td>{{ '%.1f' % i.std_weight_g if i.std_weight_g is not none else '' }}</td>
+    <td>{% if i.tol_lower_g is not none or i.tol_upper_g is not none %}-{{ '%.1f' % (i.tol_lower_g or 0) }} / +{{ '%.1f' % (i.tol_upper_g or 0) }}{% endif %}</td>
+    <td>{{ "사용" if i.active else "사용안함" }}</td>
+    <td>
+      <a class="btn" href="/items/{{ i.id }}/edit">수정</a>
+      <form method="post" action="/items/{{ i.id }}/delete" class="inline" onsubmit="return confirm('삭제하시겠습니까?')"><button type="submit" class="btn">삭제</button></form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9">등록된 품목이 없습니다.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

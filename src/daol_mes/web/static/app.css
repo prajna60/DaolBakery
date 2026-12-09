@@ -27,3 +27,8 @@ label.check { display: flex; gap: 8px; align-items: center; }
 .login h1 { text-align: center; }
 .login h2 { font-size: 18px; margin: 0 0 12px; }
 .login .btn { width: 100%; }
+.flash { background: #e8f3e8; color: #1b5e20; padding: 8px 12px; border-radius: 6px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.filters form { display: contents; }
+.form.wide { max-width: 640px; }
+.inline { display: inline; margin: 0; }

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ "품목 수정" if target else "품목 등록" }}{% endblock %}
+{% block content %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% set v = values or {} %}
+{% macro val(field) %}{{ v[field] if values else (target[field] if target and target[field] is not none else '') }}{% endmacro %}
+{% macro wt(field) %}{% if values %}{{ v[field] }}{% elif target and target[field] is not none %}{{ '%.1f' % target[field] }}{% endif %}{% endmacro %}
+<form method="post" action="{{ '/items/%d' % target.id if target else '/items' }}" class="card form wide">
+  <label>코드<input name="code" value="{{ val('code') }}" required></label>
+  <label>품명<input name="name" value="{{ val('name') }}" required></label>
+  {% set cur = v.item_type if values else (target.item_type if target else 'product') %}
+  <label>구분
+    <select name="item_type">
+      {% for k, t in types.items() %}<option value="{{ k }}" {{ 'selected' if k == cur }}>{{ t }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>단위<input name="unit" value="{{ val('unit') }}"></label>
+  <label>규격<input name="spec" value="{{ val('spec') }}"></label>
+  <label>PLC 제품번호<input name="plc_product_no" type="number" value="{{ val('plc_product_no') }}"></label>
+  <label>1회당 개수<input name="pieces_per_cycle" type="number" min="0" value="{{ val('pieces_per_cycle') }}"></label>
+  <label>표준중량(g)<input name="std_weight_g" type="number" step="0.1" min="0" value="{{ wt('std_weight_g') }}"></label>
+  <label>허용편차 하한(g)<input name="tol_lower_g" type="number" step="0.1" min="0" value="{{ wt('tol_lower_g') }}"></label>
+  <label>허용편차 상한(g)<input name="tol_upper_g" type="number" step="0.1" min="0" value="{{ wt('tol_upper_g') }}"></label>
+  {% set sup = (v.supplier_id | string) if values else (target.supplier_id | string if target and target.supplier_id else '') %}
+  <label>매입처
+    <select name="supplier_id">
+      <option value="">(없음)</option>
+      {% for s in suppliers %}<option value="{{ s.id }}" {{ 'selected' if s.id | string == sup }}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>비고<textarea name="memo">{{ val('memo') }}</textarea></label>
+  {% if target %}<label class="check"><input type="checkbox" name="active" {{ 'checked' if (v.active if values else target.active) }}> 사용</label>{% endif %}
+  <div><button type="submit" class="btn primary">저장</button> <a class="btn" href="/items">취소</a></div>
+</form>
+{% endblock %}

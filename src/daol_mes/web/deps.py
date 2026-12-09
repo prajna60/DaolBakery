@@ -34,7 +34,13 @@ def require_admin(user: User = Depends(current_user)) -> User:
     return user
 
 
+def flash(request: Request, message: str) -> None:
+    """다음 화면 렌더링 때 한 번 보여줄 안내 메시지."""
+    request.session["flash"] = message
+
+
 def render(request: Request, name: str, user: User | None = None, status_code: int = 200, **ctx):
+    ctx.setdefault("flash", request.session.pop("flash", None))
     return templates.TemplateResponse(
         request, name, {"user": user, "path": request.url.path, **ctx}, status_code=status_code
     )

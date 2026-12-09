@@ -28,6 +28,7 @@
     </header>
     <main class="content">
       <h1>{% block heading %}{{ self.title() }}{% endblock %}</h1>
+      {% if flash %}<p class="flash">{{ flash }}</p>{% endif %}
       {% block content %}{% endblock %}
     </main>
   </div>
