@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+itsdangerous
+sqlalchemy>=2
+psycopg[binary]>=3
+alembic
+argon2-cffi
+pymodbus>=3.6
+pyserial
+openpyxl
+
+[dev]
+pytest
+pytest-asyncio
+httpx
