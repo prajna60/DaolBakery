@@ -38,3 +38,13 @@ def test_audit_record_writes_row(db_session):
     assert (row.table_name, row.row_id, row.action, row.before, row.after, row.user_id) == (
         "items", 5, "update", {"a": 1}, {"a": 2}, None)
     assert row.at is not None
+
+
+def test_xlsx_formula_like_string_is_literal_text():
+    ws = load_workbook(BytesIO(to_xlsx([Sheet("s", ["a"], [["=1+1"]])])))["s"]
+    assert ws["A2"].value == "=1+1" and ws["A2"].data_type == "s"
+
+
+def test_xlsx_control_chars_stripped():
+    ws = load_workbook(BytesIO(to_xlsx([Sheet("s", ["a"], [["ab\x07c"]])])))["s"]
+    assert ws["A2"].value == "abc"

@@ -5,6 +5,7 @@ from urllib.parse import quote
 
 from fastapi import Response
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
@@ -23,14 +24,22 @@ def _width(v: Any) -> int:
     return sum(2 if ord(ch) > 0x2E7F else 1 for ch in str(v if v is not None else ""))
 
 
+def _clean(v: Any) -> Any:
+    return ILLEGAL_CHARACTERS_RE.sub("", v) if isinstance(v, str) else v
+
+
 def to_xlsx(sheets: list[Sheet]) -> bytes:
     wb = Workbook()
     wb.remove(wb.active)
     for sh in sheets:
         ws = wb.create_sheet(sh.title[:31])
-        ws.append(sh.headers)
+        ws.append([_clean(h) for h in sh.headers])
         for row in sh.rows:
-            ws.append(row)
+            ws.append([_clean(v) for v in row])
+        for row in ws.iter_rows(min_row=2):
+            for c in row:
+                if isinstance(c.value, str):
+                    c.data_type = "s"  # '=' 로 시작해도 수식으로 해석하지 않는다
         for c in ws[1]:
             c.font = Font(bold=True)
         ws.freeze_panes = "A2"
