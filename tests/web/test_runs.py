@@ -109,3 +109,14 @@ def test_runs_xlsx_has_two_sheets(login_as, db_session, done_run):
 
 def test_runs_requires_login(client):
     assert client.get("/runs", follow_redirects=False).status_code == 303
+
+
+def test_running_run_cannot_be_edited_or_deleted(login_as, db_session, running_run):
+    c = login_as("operator")
+    r = c.post(f"/runs/{running_run.id}", data={"item_id": str(running_run.item_id), "qty": "5"},
+               follow_redirects=True)
+    assert "진행중 작업은 종료 후 수정/삭제하세요" in r.text
+    assert "진행중 작업은 종료 후 수정/삭제하세요" in c.post(
+        f"/runs/{running_run.id}/delete", follow_redirects=True).text
+    db_session.refresh(running_run)
+    assert running_run.qty == 10 and not running_run.hand_modified

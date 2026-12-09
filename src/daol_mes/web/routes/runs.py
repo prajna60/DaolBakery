@@ -181,10 +181,16 @@ def end(run_id: int, request: Request, user: User = Depends(current_user), db: S
     return RedirectResponse("/runs", status_code=303)
 
 
+_RUNNING_MSG = "진행중 작업은 종료 후 수정/삭제하세요"
+
+
 @router.post("/runs/{run_id}/delete")
 def delete(run_id: int, request: Request, user: User = Depends(current_user),
            db: Session = Depends(get_db)):
     run = _get_or_404(db, run_id)
+    if run.status == "running":
+        flash(request, _RUNNING_MSG)
+        return RedirectResponse("/runs", status_code=303)
     before = {c: _plain(getattr(run, c)) for c in ("item_id", "plc_product_no", "work_date", "status", "cycles",
                                             "qty", "source", "hand_modified", "memo")}
     audit.record(db, user.id, "production_runs", run.id, "delete", before, None)
@@ -199,6 +205,9 @@ def delete(run_id: int, request: Request, user: User = Depends(current_user),
 def update(run_id: int, request: Request, f: dict = Depends(_form_fields),
            user: User = Depends(current_user), db: Session = Depends(get_db)):
     run = _get_or_404(db, run_id)
+    if run.status == "running":
+        flash(request, _RUNNING_MSG)
+        return RedirectResponse("/runs", status_code=303)
     _, iid, qty, errors = _validate(db, f, False)
     if errors:
         return _form(request, user, db, run, error=" ".join(errors), values=f)

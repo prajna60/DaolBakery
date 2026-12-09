@@ -27,15 +27,16 @@ def _item_by_plc(db: Session, product_no: int) -> Item | None:
 
 
 def load_tracker_state(db: Session) -> tuple[OpenRunState | None, ClosedRunState | None]:
-    run = db.scalar(select(ProductionRun).where(ProductionRun.status == "running"))
+    run = db.scalar(select(ProductionRun).where(ProductionRun.status == "running")
+                    .order_by(ProductionRun.started_at.desc(), ProductionRun.id.desc()).limit(1))
     if run is not None:
         item = db.get(Item, run.item_id) if run.item_id else None
         return OpenRunState(run.id, run.plc_product_no, run.baseline_count, run.last_count,
                             item.pieces_per_cycle if item else 1), None
     last = db.scalar(select(ProductionRun)
-                     .where(ProductionRun.status == "done", ProductionRun.source == "plc")
-                     .order_by(ProductionRun.ended_at.desc(), ProductionRun.id.desc()).limit(1))
-    if last is not None:
+                     .where(ProductionRun.source == "plc", ProductionRun.status != "running")
+                     .order_by(ProductionRun.started_at.desc(), ProductionRun.id.desc()).limit(1))
+    if last is not None and last.status == "done":
         return None, ClosedRunState(last.plc_product_no, last.last_count)
     return None, None
 
@@ -67,11 +68,20 @@ def apply_actions(db: Session, actions: list[Action], now: datetime) -> list[Ope
             notify.send(db, "runs", {"event": "opened", "run_id": run.id})
         elif isinstance(a, UpdateRun):
             run = db.get(ProductionRun, a.run_id)
-            run.last_count, run.cycles, run.qty = a.last_count, a.cycles, a.qty
+            if run is None:
+                _log(db, now, "warning", f"작업 {a.run_id}을(를) 찾을 수 없어 갱신을 건너뜁니다")
+                continue
+            item = db.get(Item, run.item_id) if run.item_id else None
+            # DB가 기준: 품목 연결/1회당 개수 변경이 트래커의 오래된 값에 덮이지 않게 한다
+            run.last_count, run.cycles = a.last_count, a.cycles
+            run.qty = a.cycles * (item.pieces_per_cycle if item else 1)
             db.flush()
             notify.send(db, "runs", {"event": "updated", "run_id": run.id, "qty": run.qty})
         elif isinstance(a, MarkUnclosed):
             run = db.get(ProductionRun, a.run_id)
+            if run is None:
+                _log(db, now, "warning", f"작업 {a.run_id}을(를) 찾을 수 없어 미종료 표시를 건너뜁니다")
+                continue
             run.status, run.ended_at = "unclosed", now
             _log(db, now, "warning", f"작업 {run.id}이(가) 종료 신호 없이 중단되어 미종료로 표시했습니다")
             db.flush()
@@ -91,10 +101,11 @@ def end_run(db: Session, run_id: int, user_id: int, now: datetime) -> None:
     if run is None or run.status not in ("running", "unclosed"):
         raise ValueError("이미 종료된 작업입니다")
     before = {"status": run.status, "ended_at": run.ended_at and run.ended_at.isoformat()}
+    if run.status == "running":
+        run.ended_at = now  # 미종료 작업은 실제 중단 시각을 유지한다
     run.status = "done"
-    run.ended_at = now
     audit.record(db, user_id, "production_runs", run.id, "update", before,
-                 {"status": "done", "ended_at": now.isoformat()})
+                 {"status": "done", "ended_at": run.ended_at.isoformat()})
     db.flush()
     notify.send(db, "runs", {"event": "ended", "run_id": run.id})
 

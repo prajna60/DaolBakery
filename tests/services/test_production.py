@@ -122,3 +122,49 @@ def test_daily_summary_run_across_midnight_counts_on_start_date(db_session, item
     db_session.flush()
     rows = daily_summary(db_session, d, d + timedelta(days=1), None)
     assert [(x.work_date, x.actual_qty) for x in rows] == [(d, 500)]
+
+
+def _plc_run(db, no, status, base, last, started_offset, ended=None):
+    t = now_kst() + timedelta(minutes=started_offset)
+    r = ProductionRun(plc_product_no=no, work_date=t.date(), started_at=t, ended_at=ended, status=status,
+                      baseline_count=base, last_count=last, cycles=last - base, qty=last - base, source="plc")
+    db.add(r)
+    db.flush()
+    return r
+
+
+def test_restart_after_late_end_of_unclosed_run_does_not_double_count(db_session):
+    now = now_kst()
+    a = _plc_run(db_session, 1203, "unclosed", 0, 50, 0, ended=now)
+    _plc_run(db_session, 1500, "done", 0, 30, 10, ended=now + timedelta(minutes=20))
+    end_run(db_session, a.id, None, now + timedelta(minutes=60))  # A을 나중에 종료
+    assert a.ended_at == now  # 실제 중단 시각 유지
+    tracker = RunTracker(*load_tracker_state(db_session))
+    assert tracker.on_reading(PlcReading(1500, 30)) == []
+    assert db_session.scalar(select(func.count()).select_from(ProductionRun)) == 2
+
+
+def test_restart_with_newer_unclosed_run_ignores_older_done(db_session):
+    now = now_kst()
+    _plc_run(db_session, 1203, "done", 0, 100, 0, ended=now)
+    _plc_run(db_session, 1203, "unclosed", 100, 100, 10, ended=now)
+    assert load_tracker_state(db_session) == (None, None)
+
+
+def test_update_and_unclosed_on_missing_run_are_skipped(db_session):
+    apply_actions(db_session, [UpdateRun(999, 1, 1, 1), MarkUnclosed(998)], now_kst())
+    msgs = [m for m in db_session.scalars(select(EventLog.message))]
+    assert any("999" in m for m in msgs) and any("998" in m for m in msgs)
+
+
+def test_update_uses_db_pieces_per_cycle_after_link(db_session):
+    now = now_kst()
+    (o,) = apply_actions(db_session, [OpenRun(1203, 0)], now)
+    apply_actions(db_session, [UpdateRun(o.run_id, 10, 10, 10)], now)
+    it = Item(code="P1", name="단팥빵", item_type="product", unit="EA", plc_product_no=1203,
+              pieces_per_cycle=2)
+    db_session.add(it)
+    db_session.flush()
+    link_unregistered(db_session, it)
+    apply_actions(db_session, [UpdateRun(o.run_id, 12, 12, 12)], now)
+    assert db_session.get(ProductionRun, o.run_id).qty == 24
