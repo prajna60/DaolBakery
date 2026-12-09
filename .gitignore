@@ -6,3 +6,5 @@ config.local.toml
 *.log
 .pytest_cache/
 .superpowers/
+*.egg-info/
+config.toml
