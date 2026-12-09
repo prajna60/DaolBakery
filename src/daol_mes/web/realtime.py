@@ -4,6 +4,8 @@ import logging
 
 import psycopg
 
+from daol_mes.db import PG_TZ_OPTIONS
+
 log = logging.getLogger(__name__)
 
 
@@ -54,7 +56,7 @@ async def listen_forever(dsn: str, hub: Hub, channels=("plc", "scale", "runs")) 
         return
     while True:
         try:
-            async with await psycopg.AsyncConnection.connect(dsn, autocommit=True) as conn:
+            async with await psycopg.AsyncConnection.connect(dsn, autocommit=True, options=PG_TZ_OPTIONS) as conn:
                 for ch in channels:
                     await conn.execute(f"LISTEN {ch}")
                 async for n in conn.notifies():

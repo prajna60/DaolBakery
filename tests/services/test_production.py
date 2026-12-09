@@ -151,6 +151,16 @@ def test_restart_with_newer_unclosed_run_ignores_older_done(db_session):
     assert load_tracker_state(db_session) == (None, None)
 
 
+def test_update_and_unclosed_skip_run_already_ended_by_web(db_session, item_1203):
+    now = now_kst()
+    rid = apply_actions(db_session, [OpenRun(1203, 0)], now)[0].run_id
+    apply_actions(db_session, [UpdateRun(rid, 5, 5, 10)], now)
+    end_run(db_session, rid, None, now)  # 웹에서 작업 종료
+    apply_actions(db_session, [UpdateRun(rid, 9, 9, 18), MarkUnclosed(rid)], now)
+    run = db_session.get(ProductionRun, rid)
+    assert (run.status, run.last_count, run.cycles, run.qty) == ("done", 5, 5, 10)
+
+
 def test_update_and_unclosed_on_missing_run_are_skipped(db_session):
     apply_actions(db_session, [UpdateRun(999, 1, 1, 1), MarkUnclosed(998)], now_kst())
     msgs = [m for m in db_session.scalars(select(EventLog.message))]

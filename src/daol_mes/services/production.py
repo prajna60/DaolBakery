@@ -67,10 +67,13 @@ def apply_actions(db: Session, actions: list[Action], now: datetime) -> list[Ope
                                        item.pieces_per_cycle if item else 1))
             notify.send(db, "runs", {"event": "opened", "run_id": run.id})
         elif isinstance(a, UpdateRun):
-            run = db.get(ProductionRun, a.run_id)
+            # 행 잠금 후 최신 상태로 다시 읽는다: 웹 "작업 종료"와 동시에 와도 종료된 작업을 덮지 않는다
+            run = db.get(ProductionRun, a.run_id, with_for_update=True, populate_existing=True)
             if run is None:
                 _log(db, now, "warning", f"작업 {a.run_id}을(를) 찾을 수 없어 갱신을 건너뜁니다")
                 continue
+            if run.status != "running":
+                continue  # 이미 종료/미종료 처리된 작업은 수량을 바꾸지 않는다
             item = db.get(Item, run.item_id) if run.item_id else None
             # DB가 기준: 품목 연결/1회당 개수 변경이 트래커의 오래된 값에 덮이지 않게 한다
             run.last_count, run.cycles = a.last_count, a.cycles
@@ -78,10 +81,12 @@ def apply_actions(db: Session, actions: list[Action], now: datetime) -> list[Ope
             db.flush()
             notify.send(db, "runs", {"event": "updated", "run_id": run.id, "qty": run.qty})
         elif isinstance(a, MarkUnclosed):
-            run = db.get(ProductionRun, a.run_id)
+            run = db.get(ProductionRun, a.run_id, with_for_update=True, populate_existing=True)
             if run is None:
                 _log(db, now, "warning", f"작업 {a.run_id}을(를) 찾을 수 없어 미종료 표시를 건너뜁니다")
                 continue
+            if run.status != "running":
+                continue  # 웹에서 먼저 종료된 작업을 미종료로 되돌리지 않는다
             run.status, run.ended_at = "unclosed", now
             _log(db, now, "warning", f"작업 {run.id}이(가) 종료 신호 없이 중단되어 미종료로 표시했습니다")
             db.flush()

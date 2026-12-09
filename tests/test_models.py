@@ -64,3 +64,30 @@ def test_labels():
     assert label("result", "over") == "초과"
     assert label("device", "plc") == "PLC"
     assert label("result", "zzz") == "zzz"
+
+
+
+def test_db_session_timezone_is_seoul(_test_engine):
+    from datetime import timedelta
+
+    from sqlalchemy import text
+
+    with _test_engine.connect() as conn:
+        # make_engine 이 접속 옵션으로 시간대를 강제한다 (DB 기본값과 무관)
+        assert conn.connection.dbapi_connection.info.get_parameters()["options"] == "-c timezone=Asia/Seoul"
+        assert conn.execute(text("SHOW timezone")).scalar() == "Asia/Seoul"
+        v = conn.execute(text("SELECT TIMESTAMPTZ '2026-12-09 00:00:00+00'")).scalar()
+    assert v.utcoffset() == timedelta(hours=9) and v.hour == 9
+
+
+def test_stored_timestamptz_reads_back_kst(db_session):
+    from datetime import datetime, timedelta, timezone
+
+    from daol_mes.models import EventLog
+
+    e = EventLog(at=datetime(2026, 12, 9, 0, 0, tzinfo=timezone.utc), source="web", level="info", message="tz")
+    db_session.add(e)
+    db_session.commit()
+    db_session.expire_all()
+    got = db_session.get(EventLog, e.id).at
+    assert got.utcoffset() == timedelta(hours=9) and got.hour == 9

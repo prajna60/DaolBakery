@@ -57,3 +57,21 @@ def test_overload_warning_rendered_server_side(login_as, db_session, items):
                  c.get("/dashboard/weighing").text):
         assert "계량대를 비워 주세요 (누적 2512.5 g)" in text
     assert 'data-overload-limit="2500.0"' in part
+
+
+def test_double_start_race_shows_message_not_500(login_as, db_session, items, monkeypatch):
+    c = login_as("operator")
+    c.post("/weighing/start", data={"item_id": items[0].id, "production_date": "2026-12-09"})
+    real = quality.open_session
+    calls = {"n": 0}
+
+    def stale_once(db):  # 두 번째 요청이 첫 요청의 커밋 전에 검사를 통과한 상황을 흉내 낸다
+        calls["n"] += 1
+        return None if calls["n"] == 1 else real(db)
+
+    monkeypatch.setattr(quality, "open_session", stale_once)
+    r = c.post("/weighing/start", data={"item_id": items[0].id, "production_date": "2026-12-09"})
+    assert r.status_code == 200 and "진행 중인 계량이 있습니다" in r.text
+    assert calls["n"] >= 1
+    db_session.expire_all()
+    assert db_session.query(WeighSession).count() == 1

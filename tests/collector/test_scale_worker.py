@@ -130,3 +130,19 @@ def test_scale_worker_bad_regex_does_not_kill(session_factory, db_session, open_
     reader = FakeScaleReader(["ST,GS,+0.0321kg", "ST,GS,+0.0321kg"], stop)
     run_scale_worker(session_factory, lambda: reader, bad, settings.weighing, stop, sleep=NOSLEEP)
     assert reader.closed  # 루프가 끝까지 돌았다
+
+
+def test_scale_worker_notifies_device_connected_once(session_factory, db_session, stop, settings, monkeypatch):
+    from daol_mes.services import notify
+
+    sent = []
+    real = notify.send
+
+    def spy(db, channel, payload):
+        sent.append((channel, payload))
+        return real(db, channel, payload)
+
+    monkeypatch.setattr(notify, "send", spy)
+    run(session_factory, settings, stop, ["ST,GS,+0.0000kg", "ST,GS,+0.0000kg", "ST,GS,+0.0001kg"])
+    device = [p for c, p in sent if c == "scale" and p.get("type") == "device"]
+    assert device == [{"type": "device", "connected": True}]

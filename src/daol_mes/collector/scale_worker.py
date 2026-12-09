@@ -87,6 +87,7 @@ def run_scale_worker(
                     new_status_at = t
                     if was_connected is not True:
                         db.add(EventLog(at=t, source="scale", level="info", message="저울 연결됨"))
+                        notify.send(db, "scale", {"type": "device", "connected": True})
                 if reading is not None:
                     if live_due:
                         notify.send(db, "scale", {"type": "live", "grams": reading.grams,

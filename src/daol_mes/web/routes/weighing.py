@@ -3,6 +3,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from daol_mes.models import Item, User, WeighSample, WeighSession
@@ -56,6 +57,9 @@ def start(request: Request, item_id: str = Form(""), production_date: str = Form
     except ValueError as e:
         db.rollback()
         flash(request, str(e))
+    except IntegrityError:  # 두 번 누름 등 동시 요청: 진행 중 세션 1개 제약(uq_weigh_sessions_one_open)
+        db.rollback()
+        flash(request, "진행 중인 계량이 있습니다")
     return RedirectResponse("/weighing", status_code=303)
 
 
