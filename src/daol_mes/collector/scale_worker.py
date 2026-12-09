@@ -24,6 +24,7 @@ from daol_mes.timeutil import now_kst
 log = logging.getLogger(__name__)
 
 LIVE_INTERVAL_S = 0.25
+NO_DATA_TIMEOUT_S = 5.0
 
 
 def run_scale_worker(
@@ -41,9 +42,24 @@ def run_scale_worker(
     connected: bool | None = None
     status_at: datetime | None = None
     live_at: datetime | None = None
+    last_data_at = now()
+
+    def record_down(msg: str) -> None:
+        nonlocal connected
+        try:
+            with session_factory() as db:
+                t = now()
+                set_device_status(db, "scale", False, t, msg)
+                if connected is not False:
+                    db.add(EventLog(at=t, source="scale", level="warning", message=f"저울 연결 끊김: {msg}"))
+                    notify.send(db, "scale", {"type": "device", "connected": False})
+                db.commit()
+            connected = False
+        except Exception:
+            log.exception("저울 상태 기록 실패")
 
     def device_failed(e: Exception) -> None:
-        nonlocal reader, connected
+        nonlocal reader
         if reader is not None:
             try:
                 reader.close()
@@ -51,29 +67,17 @@ def run_scale_worker(
                 pass
             reader = None
         log.warning("저울 오류: %s", e)
-        try:
-            with session_factory() as db:
-                t = now()
-                set_device_status(db, "scale", False, t, str(e))
-                if connected is not False:
-                    db.add(EventLog(at=t, source="scale", level="warning", message=f"저울 연결 끊김: {e}"))
-                notify.send(db, "scale", {"type": "device", "connected": False})
-                db.commit()
-            connected = False
-        except Exception:
-            log.exception("저울 상태 기록 실패")
+        record_down(str(e))
         sleep(RETRY_DEVICE_S)
 
-    def process(line: str | None) -> None:
+    def process(line: str) -> None:
         nonlocal weigher, connected, status_at, live_at
         t = now()
-        reading = parse_scale_line(line, pattern) if line else None
+        reading = parse_scale_line(line, pattern)
         status_due = (connected is not True or status_at is None
                       or (t - status_at).total_seconds() >= STATUS_INTERVAL_S)
         live_due = reading is not None and (
             live_at is None or (t - live_at).total_seconds() >= LIVE_INTERVAL_S)
-        if not (status_due or live_due or reading is not None):
-            return
         new_status_at, new_live_at = status_at, live_at
         was_connected = connected
         with session_factory() as db:
@@ -109,18 +113,29 @@ def run_scale_worker(
         connected, status_at, live_at = True, new_status_at, new_live_at
 
     while not stop.is_set():
-        if reader is None:
+        try:
+            if reader is None:
+                try:
+                    reader = reader_factory()
+                except Exception as e:
+                    device_failed(e)
+                    continue
+                last_data_at = now()
             try:
-                reader = reader_factory()
+                line = reader.readline()
             except Exception as e:
                 device_failed(e)
                 continue
-        try:
-            line = reader.readline()
-        except Exception as e:
-            device_failed(e)
-            continue
-        process(line)
+            if not line:
+                if connected is not False and (now() - last_data_at).total_seconds() >= NO_DATA_TIMEOUT_S:
+                    record_down("저울 응답 없음")  # 포트는 열어 둔 채 계속 읽는다
+                continue
+            last_data_at = now()
+            process(line)
+        except Exception:  # 최후 보호: 어떤 오류도 스레드를 죽이지 않는다
+            log.exception("저울 루프 예상치 못한 오류")
+            weigher = None
+            sleep(RETRY_DB_S)
     if reader is not None:
         try:
             reader.close()

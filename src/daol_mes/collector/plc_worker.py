@@ -126,19 +126,24 @@ def run_plc_worker(
         connected, status_at, last_notified = new_connected, new_status_at, new_notified
 
     while not stop.is_set():
-        if reader is None:
+        try:
+            if reader is None:
+                try:
+                    reader = reader_factory()
+                except Exception as e:
+                    device_failed(e)
+                    continue
             try:
-                reader = reader_factory()
+                reading = reader.read()
             except Exception as e:
                 device_failed(e)
                 continue
-        try:
-            reading = reader.read()
-        except Exception as e:
-            device_failed(e)
-            continue
-        process(reading)
-        sleep(s.poll_interval_s)
+            process(reading)
+            sleep(s.poll_interval_s)
+        except Exception:  # 최후 보호: 어떤 오류도 스레드를 죽이지 않는다
+            log.exception("PLC 루프 예상치 못한 오류")
+            tracker = None
+            sleep(RETRY_DB_S)
     if reader is not None:
         try:
             reader.close()

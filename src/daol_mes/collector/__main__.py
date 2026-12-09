@@ -46,8 +46,13 @@ def main() -> int:
     log.info("collector 시작 (workers: %s)", [t.name for t in threads])
     for t in threads:
         t.start()
+    reported: set[str] = set()
     while not stop.wait(0.5):
-        pass
+        for t in threads:
+            if not t.is_alive() and t.name not in reported:
+                reported.add(t.name)
+                log.error("%s worker 스레드가 종료되었습니다", t.name)
+                log_event(sf, "collector", "error", f"{t.name} worker 스레드 종료")
     for t in threads:
         t.join(timeout=10)
     log_event(sf, "collector", "info", "수집 프로세스 종료")

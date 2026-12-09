@@ -116,3 +116,31 @@ def test_plc_worker_db_error_does_not_kill_worker(session_factory, db_session, i
     assert run.qty == 5 and run.last_count == 5  # 트래커를 DB에서 재구성해 다시 반영
     assert any(1 <= x <= 3 for x in sleeps)
     assert db_session.scalar(select(EventLog).where(EventLog.level == "error")) is not None
+
+
+def test_plc_worker_survives_session_factory_failure(session_factory, db_session, item_1203, stop,
+                                                     plc_settings):
+    n = {"i": 0}
+
+    def flaky_factory():
+        n["i"] += 1
+        if n["i"] == 1:
+            raise RuntimeError("세션 생성 실패")
+        return session_factory()
+
+    reader = FakePlcReader([(1203, 1), (1203, 2)], stop)
+    run_plc_worker(flaky_factory, lambda: reader, plc_settings, stop, sleep=NOSLEEP)
+    (run,) = runs(db_session)
+    assert run.qty == 2
+
+
+def test_plc_worker_restart_mid_run(session_factory, db_session, item_1203, plc_settings):
+    import threading
+    s1 = threading.Event()
+    run_plc_worker(session_factory, lambda: FakePlcReader([(1203, 1), (1203, 3)], s1), plc_settings, s1,
+                   sleep=NOSLEEP)
+    s2 = threading.Event()
+    run_plc_worker(session_factory, lambda: FakePlcReader([(1203, 3), (1203, 4)], s2), plc_settings, s2,
+                   sleep=NOSLEEP)
+    (run,) = runs(db_session)
+    assert run.qty == 4 and run.status == "running"

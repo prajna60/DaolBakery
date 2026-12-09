@@ -82,3 +82,38 @@ def test_scale_worker_db_error_drops_weigher(session_factory, db_session, open_w
     rows = samples(db_session)
     assert float(rows[0].weight_g) == 32.1 and len(rows) == 2
     assert db_session.scalar(select(EventLog).where(EventLog.level == "error")) is not None
+
+
+def test_scale_worker_no_data_means_disconnected_then_reconnects(session_factory, db_session, stop, settings):
+    from datetime import timedelta
+    t0 = now_kst()
+    tick = {"n": 0}
+
+    def fake_now():
+        tick["n"] += 1
+        return t0 + timedelta(seconds=tick["n"])
+
+    reader = FakeScaleReader([None] * 8, stop)
+    run_scale_worker(session_factory, lambda: reader, settings.scale, settings.weighing, stop,
+                     sleep=NOSLEEP, now=fake_now)
+    st = db_session.get(DeviceStatus, "scale")
+    assert st.connected is False and st.last_error == "저울 응답 없음"
+    stop.clear()
+    reader2 = FakeScaleReader(["ST,GS,+0.0321kg"], stop)
+    run_scale_worker(session_factory, lambda: reader2, settings.scale, settings.weighing, stop,
+                     sleep=NOSLEEP, now=fake_now)
+    db_session.expire_all()
+    assert db_session.get(DeviceStatus, "scale").connected is True
+    infos = list(db_session.scalars(select(EventLog.message).where(EventLog.level == "info")))
+    assert "저울 연결됨" in infos
+    warns = list(db_session.scalars(select(EventLog.message).where(EventLog.level == "warning")))
+    assert len(warns) == 1
+
+
+def test_scale_worker_bad_regex_does_not_kill(session_factory, db_session, open_weigh_session, stop,
+                                              settings):
+    import dataclasses
+    bad = dataclasses.replace(settings.scale, line_regex=r"^(?P<state>ST|US),(?P<kind>GS)")
+    reader = FakeScaleReader(["ST,GS,+0.0321kg", "ST,GS,+0.0321kg"], stop)
+    run_scale_worker(session_factory, lambda: reader, bad, settings.weighing, stop, sleep=NOSLEEP)
+    assert reader.closed  # 루프가 끝까지 돌았다
