@@ -11,7 +11,7 @@
 
 ## 2. 정리가 필요한 것 (먼저 확인)
 
-1. **`DaolBakery/` 중첩 폴더 (untracked)** — 저장소 안에 또 하나의 `DaolBakery/` 가 있고 자체 `.git` 을 가진다(HEAD `cf3b6b8`, 커밋 98eba13 이전 시점의 사본으로 보임). 내용은 `docs/`, `README.md`, 설정 파일, `scripts/`, `sim/` 등. 실수로 복사/클론된 것으로 추정(**확인 필요**: Windows 설치용으로 일부러 만든 폴더인지). 의도한 것이 아니라면 삭제하거나 `.gitignore` 에 추가한다. 삭제는 사용자 확인 후.
+1. **`DaolBakery/` 중첩 폴더 — 무시 처리됨** — 저장소 안에 자체 `.git` 을 가진 사본(HEAD `cf3b6b8`)이 있다. 2026-12-15 에 `.gitignore`(`/DaolBakery/`)에 추가해 추적 대상에서 제외했다(`6d19a3f`). 폴더 자체는 남아 있으며, 필요 없으면 사용자 확인 후 삭제한다.
 2. **`.venv` 와 `.venv312`** — `.venv` 는 Python **3.14.4**, `.venv312` 는 3.12. 프로젝트는 `>=3.12`, 문서·`requirements.lock.txt` 는 3.12 기준. `scripts/demo.sh` 와 `docs/개발환경.md` 는 `.venv` 를 쓰고, 이번 테스트는 `.venv312` 로 통과시켰다. 3.14 `.venv` 에서도 시연·테스트가 되는지, 아니면 demo.sh 를 `.venv312` 로 바꿀지 결정 필요.
 3. `config.toml`(gitignored)은 `config.example.toml` 과 동일한 예시 값. 개발은 `config.dev.toml` 사용.
 
