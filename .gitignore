@@ -10,3 +10,6 @@ config.local.toml
 config.toml
 .venv*/
 .demo/
+
+# 저장소 안에 중첩된 사본 폴더
+/DaolBakery/
