@@ -129,8 +129,8 @@ def _parse(db: Session, f: dict, current_id: int | None):
             and other != current_id:
         errors.append("이미 사용 중인 PLC 제품번호입니다.")
     data = dict(
-        code=code, name=name, item_type=f["item_type"], unit=f["unit"].strip(),
-        spec=f["spec"].strip() or None, plc_product_no=plc, pieces_per_cycle=ppc if ppc is not None else 1,
+        code=code, name=name, item_type=f["item_type"], unit=f["unit"].strip().upper(),
+        spec=f["spec"].strip().upper() or None, plc_product_no=plc, pieces_per_cycle=ppc if ppc is not None else 1,
         std_weight_g=std, tol_lower_g=lo, tol_upper_g=up, supplier_id=supplier,
         memo=f["memo"].strip() or None,
     )

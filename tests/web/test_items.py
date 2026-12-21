@@ -129,3 +129,46 @@ def test_create_assigns_shown_id(login_as, db_session):
     _mk(db_session, id=4, code="Z")
     assert c.post("/items", data=BASE, follow_redirects=False).status_code == 303
     assert db_session.scalar(select(Item.id).where(Item.code == "P001")) == 5
+
+
+def test_new_form_prefills_plc_product_no(login_as, db_session):
+    c = login_as("admin")
+    _mk(db_session, id=4, code="Z", plc_product_no=99)
+    t = c.get("/items/new").text
+    assert 'name="plc_product_no" type="number" value="5"' in t
+    it = _mk(db_session, code="E", plc_product_no=77)
+    assert 'name="plc_product_no" type="number" value="77"' in c.get(f"/items/{it.id}/edit").text
+
+
+def test_create_uppercases_unit_and_spec(login_as, db_session):
+    c = login_as("admin")
+    c.post("/items", data={**BASE, "unit": "kg", "spec": "500g box"})
+    it = db_session.scalar(select(Item))
+    assert it.unit == "KG" and it.spec == "500G BOX"
+
+
+def test_korean_unit_unchanged(login_as, db_session):
+    c = login_as("admin")
+    c.post("/items", data={**BASE, "unit": "개"})
+    assert db_session.scalar(select(Item)).unit == "개"
+
+
+def test_update_uppercases_unit_and_spec(login_as, db_session):
+    c = login_as("admin")
+    it = _mk(db_session, code="U1", unit="ea")
+    c.post(f"/items/{it.id}", data={**BASE, "code": "U1", "plc_product_no": "", "unit": "pack", "spec": "a1b"})
+    db_session.refresh(it)
+    assert it.unit == "PACK" and it.spec == "A1B"
+
+
+def test_blank_plc_product_no_stays_none(login_as, db_session):
+    c = login_as("admin")
+    c.post("/items", data={**BASE, "plc_product_no": ""})
+    assert db_session.scalar(select(Item)).plc_product_no is None
+
+
+def test_prefilled_plc_collides_with_existing(login_as, db_session):
+    c = login_as("admin")
+    _mk(db_session, code="A", plc_product_no=1)
+    r = c.post("/items", data={**BASE, "plc_product_no": "1"})
+    assert "이미 사용 중인 PLC 제품번호" in r.text
