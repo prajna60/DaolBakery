@@ -111,3 +111,21 @@
 
   connect();
 })();
+
+// 푸터 시계: 한국 표준시 기준 날짜(요일) 시각을 1초마다 갱신한다.
+(function () {
+  const el = document.getElementById('clock');
+  if (!el) return;
+  const fmt = new Intl.DateTimeFormat('ko-KR', {
+    timeZone: el.dataset.tz || 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+    weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  });
+  function tick() {
+    const p = {};
+    fmt.formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    const hour = p.hour === '24' ? '00' : p.hour;
+    el.textContent = p.year + '-' + p.month + '-' + p.day + ' (' + p.weekday + ') ' + hour + ':' + p.minute + ':' + p.second;
+  }
+  tick();
+  setInterval(tick, 1000);
+})();

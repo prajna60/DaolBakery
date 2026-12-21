@@ -27,6 +27,7 @@
         <span class="dev"><span class="dot {{ 'on' if d and d.connected else 'off' }}" data-device="{{ key }}"></span>{{ label('device', key) }}</span>
         {% endfor %}
       </div>
+      <div class="app-title">쁘다마래 스마트 생산관리시스템</div>
       <div class="who">
         <span>{{ user.name }}</span>
         <form method="post" action="/logout"><button type="submit" class="btn">로그아웃</button></form>
@@ -37,6 +38,7 @@
       {% if flash %}<p class="flash">{{ flash }}</p>{% endif %}
       {% block content %}{% endblock %}
     </main>
+    <footer class="foot"><span id="clock" data-tz="Asia/Seoul"></span></footer>
   </div>
 </div>
 </body>

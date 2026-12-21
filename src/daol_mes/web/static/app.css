@@ -1,15 +1,19 @@
 * { box-sizing: border-box; }
+:root { --chrome: #4a3426; }
 body { margin: 0; font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 16px; color: #222; background: #f4f1ec; }
 .layout { display: flex; min-height: 100vh; }
-.side { width: 190px; background: #4a3426; padding: 12px 0; flex-shrink: 0; }
+.side { width: 190px; background: var(--chrome); padding: 12px 0; flex-shrink: 0; }
 .side .brand { color: #fff; font-weight: bold; font-size: 18px; padding: 8px 18px 16px; }
 .side a { display: block; color: #e8dccf; padding: 12px 18px; text-decoration: none; }
 .side a:hover, .side a.active { background: #6b4a35; color: #fff; }
-.main { flex: 1; min-width: 0; }
-.top { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 8px 20px; border-bottom: 1px solid #ddd; }
-.who { display: flex; align-items: center; gap: 12px; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: var(--chrome); color: #f3e9dc; padding: 8px 20px; }
+.app-title { font-size: 20px; font-weight: bold; color: #fff; text-align: center; letter-spacing: .5px; }
+.who { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .who form { margin: 0; }
-.content { padding: 20px; }
+.top .btn { background: transparent; color: #fff; border-color: #d9c7b3; }
+.content { flex: 1; padding: 20px; }
+.foot { position: sticky; bottom: 0; background: var(--chrome); color: #f3e9dc; padding: 6px 20px; font-size: 14px; text-align: left; }
 h1 { font-size: 22px; margin: 0 0 16px; }
 .btn { display: inline-block; padding: 9px 16px; border: 1px solid #aaa; border-radius: 6px; background: #fff; color: #222; font-size: 15px; text-decoration: none; cursor: pointer; }
 .btn.primary { background: #b5651d; border-color: #b5651d; color: #fff; }
@@ -49,3 +53,5 @@ label.check { display: flex; gap: 8px; align-items: center; }
 .live-weight.unstable { color: #999; }
 [hidden] { display: none !important; }
 .overload-warn { font-size: 1.3em; font-weight: bold; border: 2px solid #b00020; }
+.top .dot { background: #ff7b7b; border: 1px solid rgba(255,255,255,.6); }
+.top .dot.on { background: #6fe38a; }
