@@ -7,6 +7,7 @@ from daol_mes.labels import label
 from daol_mes.models import User
 from daol_mes.security import hash_password
 from daol_mes.web.deps import get_db, render, require_admin
+from daol_mes.web.paging import paginate
 
 router = APIRouter(prefix="/users")
 ROLES = ("admin", "operator")
@@ -18,9 +19,10 @@ def _form(request, admin, target, status_code=200, **ctx):
 
 
 @router.get("", response_class=HTMLResponse)
-def list_users(request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    rows = db.scalars(select(User).order_by(User.id)).all()
-    return render(request, "users/list.html", admin, users=rows, roles=ROLE_LABELS)
+def list_users(request: Request, page: str = "1", admin: User = Depends(require_admin),
+               db: Session = Depends(get_db)):
+    pg = paginate(db.scalars(select(User).order_by(User.id)).all(), page)
+    return render(request, "users/list.html", admin, users=pg.rows, pg=pg, roles=ROLE_LABELS)
 
 
 @router.get("/new", response_class=HTMLResponse)

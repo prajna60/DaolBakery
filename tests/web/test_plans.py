@@ -110,7 +110,7 @@ def test_plans_xlsx(login_as, db_session):
     today = now_kst().date()
     _plan(db_session, _item(db_session), today, qty=120, memo="행사")
     r = c.get("/plans.xlsx")
-    assert "%EC%83%9D%EC%82%B0%EA%B3%84%ED%9A%8D_" in r.headers["content-disposition"]
+    assert "%EC%9E%91%EC%97%85%EA%B3%84%ED%9A%8D_" in r.headers["content-disposition"]
     ws = load_workbook(BytesIO(r.content)).active
     assert [x.value for x in ws[1]] == ["계획일자", "제품코드", "제품명", "계획수량", "비고"]
     assert ws.max_row == 2 and ws["C2"].value == "단팥빵" and ws["D2"].value == 120 and ws["E2"].value == "행사"
@@ -118,3 +118,24 @@ def test_plans_xlsx(login_as, db_session):
 
 def test_plans_requires_login(client):
     assert client.get("/plans", follow_redirects=False).status_code == 303
+
+
+def test_new_form_shows_next_id(login_as, db_session):
+    c = login_as("operator")
+    assert 'id="next-id"' in c.get("/plans/new").text and 'value="1"' in c.get("/plans/new").text
+    it = _item(db_session)
+    _plan(db_session, it, now_kst().date()).id  # 시퀀스로 id 1
+    db_session.add(ProductionPlan(id=4, plan_date=now_kst().date() + timedelta(days=1), item_id=it.id, plan_qty=1))
+    db_session.commit()
+    t = c.get("/plans/new").text
+    assert 'id="next-id"' in t and 'value="5"' in t
+
+
+def test_create_assigns_shown_id(login_as, db_session):
+    c = login_as("operator")
+    it = _item(db_session)
+    db_session.add(ProductionPlan(id=4, plan_date=now_kst().date() - timedelta(days=3), item_id=it.id, plan_qty=1))
+    db_session.commit()
+    d = {"plan_date": now_kst().date().isoformat(), "item_id": str(it.id), "plan_qty": "10", "memo": ""}
+    assert c.post("/plans", data=d, follow_redirects=False).status_code == 303
+    assert db_session.scalar(select(ProductionPlan.id).where(ProductionPlan.plan_qty == 10)) == 5

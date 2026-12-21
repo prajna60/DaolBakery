@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}거래처{% endblock %}
+{% from "_pager.html" import pager with context %}
+{% block title %}거래처정보{% endblock %}
 {% block content %}
 <div class="filters">
   <a class="btn primary" href="/partners/new">거래처 등록</a>
@@ -14,12 +15,12 @@
   </form>
 </div>
 <table>
-  <thead><tr><th>코드</th><th>거래처명</th><th>구분</th><th>사업자번호</th><th>대표자</th><th>전화</th><th>담당자</th><th>상태</th><th></th></tr></thead>
+  <thead><tr><th>코드</th><th>거래처명</th><th>구분</th><th>사업자번호</th><th>대표자</th><th>전화</th><th>담당자</th><th>담당자 전화</th><th>담당자 이메일</th><th>상태</th><th></th></tr></thead>
   <tbody>
   {% for p in partners %}
   <tr>
     <td>{{ p.code }}</td><td>{{ p.name }}</td><td>{{ types[p.partner_type] }}</td><td>{{ p.biz_no or '' }}</td>
-    <td>{{ p.ceo or '' }}</td><td>{{ p.phone or '' }}</td><td>{{ p.contact or '' }}</td>
+    <td>{{ p.ceo or '' }}</td><td>{{ p.phone or '' }}</td><td>{{ p.contact or '' }}</td><td>{{ p.contact_phone or '' }}</td><td>{{ p.contact_email or '' }}</td>
     <td>{{ "사용" if p.active else "사용안함" }}</td>
     <td>
       <a class="btn" href="/partners/{{ p.id }}/edit">수정</a>
@@ -27,8 +28,9 @@
     </td>
   </tr>
   {% else %}
-  <tr><td colspan="9">등록된 거래처가 없습니다.</td></tr>
+  <tr><td colspan="11">등록된 거래처가 없습니다.</td></tr>
   {% endfor %}
   </tbody>
 </table>
+{{ pager(pg) }}
 {% endblock %}

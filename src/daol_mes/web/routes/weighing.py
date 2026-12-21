@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from daol_mes.models import Item, User, WeighSample, WeighSession
 from daol_mes.services import quality
+from daol_mes.sorting import natural_key
 from daol_mes.timeutil import now_kst
 from daol_mes.web.deps import current_user, flash, get_db, render
 
@@ -31,7 +32,8 @@ def page(request: Request, user: User = Depends(current_user), db: Session = Dep
     session = quality.open_session(db)
     products = db.scalars(select(Item).where(
         Item.item_type == "product", Item.active.is_(True), Item.std_weight_g.is_not(None),
-        Item.tol_lower_g.is_not(None), Item.tol_upper_g.is_not(None)).order_by(Item.code)).all()
+        Item.tol_lower_g.is_not(None), Item.tol_upper_g.is_not(None))).all()
+    products = sorted(products, key=lambda i: natural_key(i.code))
     item = db.get(Item, session.item_id) if session else None
     return render(request, "weighing/index.html", user, products=products, item=item,
                   today=now_kst().date().isoformat(), **_panel_ctx(request, db, session))

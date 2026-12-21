@@ -7,8 +7,11 @@ from sqlalchemy.orm import Session
 
 from daol_mes.excel import Sheet, to_xlsx, xlsx_response
 from daol_mes.models import Item, ProductionPlan, User
+from daol_mes.services import numbering
+from daol_mes.sorting import natural_key
 from daol_mes.timeutil import now_kst
 from daol_mes.web.deps import current_user, flash, get_db, render
+from daol_mes.web.paging import paginate
 
 router = APIRouter()
 HEADERS = ["계획일자", "제품코드", "제품명", "계획수량", "비고"]
@@ -38,21 +41,24 @@ def _filtered(db: Session, from_: str, to: str, item_id: str):
             .order_by(ProductionPlan.plan_date, Item.code))
     if (iid := _item_id(item_id)) is not None:
         stmt = stmt.where(ProductionPlan.item_id == iid)
-    return db.execute(stmt).all(), start, end
+    rows = sorted(db.execute(stmt).all(), key=lambda r: (r[0].plan_date, natural_key(r[1].code)))
+    return rows, start, end
 
 
 def _products(db: Session, include_id: int | None = None):
     cond = Item.active.is_(True)
     if include_id is not None:
         cond = or_(cond, Item.id == include_id)
-    return db.scalars(select(Item).where(Item.item_type == "product", cond).order_by(Item.code)).all()
+    rows = db.scalars(select(Item).where(Item.item_type == "product", cond)).all()
+    return sorted(rows, key=lambda i: natural_key(i.code))
 
 
 @router.get("/plans", response_class=HTMLResponse)
 def list_plans(request: Request, from_: str = Query("", alias="from"), to: str = "", item_id: str = "",
-               user: User = Depends(current_user), db: Session = Depends(get_db)):
+               page: str = "1", user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows, start, end = _filtered(db, from_, to, item_id)
-    return render(request, "plans/list.html", user, rows=rows, start=start.isoformat(), end=end.isoformat(),
+    pg = paginate(rows, page)
+    return render(request, "plans/list.html", user, rows=pg.rows, pg=pg, start=start.isoformat(), end=end.isoformat(),
                   item_id=item_id, products=_products(db))
 
 
@@ -61,8 +67,8 @@ def plans_xlsx(from_: str = Query("", alias="from"), to: str = "", item_id: str 
                user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows, _, _ = _filtered(db, from_, to, item_id)
     data = [[p.plan_date.isoformat(), i.code, i.name, p.plan_qty, p.memo] for p, i in rows]
-    name = f"생산계획_{now_kst():%Y%m%d}.xlsx"
-    return xlsx_response(to_xlsx([Sheet("생산계획", HEADERS, data)]), name)
+    name = f"작업계획_{now_kst():%Y%m%d}.xlsx"
+    return xlsx_response(to_xlsx([Sheet("작업계획", HEADERS, data)]), name)
 
 
 def _form(request, user, db, target, status_code=200, **ctx):
@@ -70,8 +76,9 @@ def _form(request, user, db, target, status_code=200, **ctx):
     cur = target.item_id if target else None
     if values and (sel := _item_id(values.get("item_id", ""))) is not None:
         cur = sel
+    next_id = None if target else numbering.next_id(db, ProductionPlan)
     return render(request, "plans/form.html", user, status_code, target=target,
-                  products=_products(db, cur), **ctx)
+                  products=_products(db, cur), next_id=next_id, **ctx)
 
 
 def _get_or_404(db: Session, plan_id: int) -> ProductionPlan:
@@ -121,9 +128,10 @@ def _save(request, user, db, target, f):
         return _form(request, user, db, target, error=" ".join(errors), values=f)
     if target is None:
         target = ProductionPlan()
-        db.add(target)
     target.plan_date, target.item_id, target.plan_qty = d, iid, qty
     target.memo = f["memo"].strip() or None
+    if target.id is None:
+        numbering.assign_next_id(db, target)
     db.commit()
     return RedirectResponse("/plans", status_code=303)
 

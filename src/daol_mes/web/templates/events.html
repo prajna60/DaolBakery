@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}이벤트 로그{% endblock %}
+{% from "_pager.html" import pager with context %}
+{% block title %}이벤트로그{% endblock %}
 {% block content %}
 <form method="get" class="filter">
   <label>수준
@@ -20,4 +21,5 @@
   {% endfor %}
   </tbody>
 </table>
+{{ pager(pg) }}
 {% endblock %}

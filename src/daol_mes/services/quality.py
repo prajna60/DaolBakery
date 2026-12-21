@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from daol_mes.devices.scale_logic import Event, OverloadWarning, Removed, Sample, Suspect, judge
 from daol_mes.models import Item, WeighSample, WeighSession
 from daol_mes.services import notify
+from daol_mes.sorting import natural_key
 
 
 @dataclass
@@ -159,7 +160,7 @@ def stats(db: Session, start: date, end: date, item_id: int | None) -> list[Qual
         out.append(QualityStat(iid, items[iid].code, items[iid].name, len(w), statistics.fmean(w),
                                statistics.stdev(w) if len(w) >= 2 else None, under, over,
                                (under + over) / len(w)))
-    out.sort(key=lambda s: s.item_code)
+    out.sort(key=lambda s: natural_key(s.item_code))
     return out
 
 

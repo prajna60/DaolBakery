@@ -1,0 +1,14 @@
+{% macro pager(p) %}
+{% if p.pages > 1 %}
+<nav class="pager">
+  {% if p.has_prev %}<a class="btn" href="{{ page_url(p.page - 1) }}">이전</a>{% else %}<span class="btn disabled">이전</span>{% endif %}
+  {% if p.show_numbers %}
+  {% for n in range(1, p.pages + 1) %}
+  {% if n == p.page %}<span class="num current">{{ n }}</span>{% else %}<a class="num" href="{{ page_url(n) }}">{{ n }}</a>{% endif %}
+  {% endfor %}
+  {% endif %}
+  {% if p.has_next %}<a class="btn" href="{{ page_url(p.page + 1) }}">다음</a>{% else %}<span class="btn disabled">다음</span>{% endif %}
+  <span class="count">{{ p.page }} / {{ p.pages }}</span>
+</nav>
+{% endif %}
+{% endmacro %}

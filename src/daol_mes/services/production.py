@@ -9,6 +9,7 @@ from daol_mes.devices.plc_logic import (
 )
 from daol_mes.models import EventLog, Item, ProductionPlan, ProductionRun
 from daol_mes.services import audit, notify
+from daol_mes.sorting import natural_key
 
 
 @dataclass
@@ -146,5 +147,5 @@ def daily_summary(db: Session, start: date, end: date, item_id: int | None) -> l
     for d, iid in keys:
         a, p = actual.get((d, iid), 0), plan_qty.get((d, iid))
         rows.append(DailyRow(d, iid, items[iid].code, items[iid].name, p, a, a / p if p else None))
-    rows.sort(key=lambda r: (r.work_date, r.item_code))
+    rows.sort(key=lambda r: (r.work_date, natural_key(r.item_code)))
     return rows

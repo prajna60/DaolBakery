@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}품질 조회{% endblock %}
+{% from "_pager.html" import pager with context %}
+{% block title %}품질(품질조회){% endblock %}
 {% block content %}
 <div class="filters">
   <form method="get" action="/quality">
@@ -65,4 +66,5 @@
   {% endfor %}
   </tbody>
 </table>
+{{ pager(pg) }}
 {% endblock %}

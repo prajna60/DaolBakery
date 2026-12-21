@@ -23,6 +23,8 @@ def _test_engine():
     from daol_mes.db import Base, make_engine
 
     engine = make_engine(DAOL_MES_TEST_DB_URL)
+    if engine.url.database and engine.url.database.endswith("_test"):  # 운영 DB 보호
+        Base.metadata.drop_all(engine)  # 컬럼 추가 후 옛 스키마가 남지 않게 매번 새로 만든다
     Base.metadata.create_all(engine)
     yield engine
     engine.dispose()

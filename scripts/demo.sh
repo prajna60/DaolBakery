@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 다올베이커리 MES 시연: PLC·저울 시뮬레이터, collector, 웹을 한 번에 띄운다.
+# 쁘다마래 MES 시연: PLC·저울 시뮬레이터, collector, 웹을 한 번에 띄운다.
 # 사용: scripts/demo.sh        (종료: quit 입력 또는 Ctrl+C)
 # 실행 중 명령: plc <명령> / scale <명령> / logs / help / quit
 set -uo pipefail
@@ -70,7 +70,7 @@ curl -s -o /dev/null --max-time 1 http://127.0.0.1:8000/login || die "웹 서버
 show_help() {
   cat <<'EOF'
 
-==================== 다올베이커리 MES 시연 ====================
+==================== 쁘다마래 MES 시연 ====================
  브라우저: http://localhost:8000   (데모 계정 admin / daol1234)
 
  PLC  : plc p 1203   제품번호 설정      plc go 2   초당 2회 생산

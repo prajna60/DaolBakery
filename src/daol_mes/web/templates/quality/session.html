@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% from "_pager.html" import pager with context %}
 {% block title %}계량 세션 {{ s.id }}{% endblock %}
 {% block content %}
-<p><a href="/quality">&larr; 품질 조회</a></p>
+<p><a href="/quality">&larr; 품질(품질조회)</a></p>
 <p>{{ item.code }} {{ item.name }} / 생산일자 {{ s.production_date.isoformat() }} /
   표준 {{ '%.1f' % s.std_weight_g }}g (-{{ '%.1f' % s.tol_lower_g }} / +{{ '%.1f' % s.tol_upper_g }}) /
   {{ fmt(s.started_at) }} ~ {{ fmt(s.ended_at) }}</p>
@@ -20,4 +21,5 @@
   {% endfor %}
   </tbody>
 </table>
+{{ pager(pg) }}
 {% endblock %}

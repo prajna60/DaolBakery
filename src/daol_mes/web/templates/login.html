@@ -3,17 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>로그인 - 다올 MES</title>
-  <link rel="stylesheet" href="/static/app.css">
+  <title>로그인 - 쁘다마래 스마트 생산관리시스템</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v('app.css') }}">
 </head>
 <body class="login-page">
-  <form method="post" action="/login" class="card login">
-    <h1>다올 베이커리 MES</h1>
-    <h2>로그인</h2>
-    {% if error %}<p class="error">{{ error }}</p>{% endif %}
-    <label>아이디<input name="login_id" value="{{ login_id or '' }}" autofocus required></label>
-    <label>비밀번호<input name="password" type="password" required></label>
-    <button type="submit" class="btn primary">로그인</button>
-  </form>
+  <main class="login-wrap">
+    <img class="login-logo" src="/static/img/logotype.png" alt="쁘다마래 LOCAL DESSERT LAB">
+    <img class="login-system" src="/static/img/system-name.png" alt="스마트 생산관리시스템">
+    <img class="login-banner" src="/static/img/banner.png" alt="쁘다마래 LOCAL DESSERT LAB">
+    <form method="post" action="/login" class="login-card">
+      <div class="login-head">로그인해 주세요</div>
+      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+      <label class="login-row"><span>사용자ID</span><input name="login_id" value="{{ login_id or '' }}" autofocus required></label>
+      <label class="login-row"><span>비밀번호</span><input name="password" type="password" required></label>
+      <button type="submit" class="btn primary">로그인</button>
+    </form>
+  </main>
 </body>
 </html>

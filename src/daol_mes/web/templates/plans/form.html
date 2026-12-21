@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ "생산계획 수정" if target else "생산계획 등록" }}{% endblock %}
+{% block title %}{{ "작업계획 수정" if target else "작업계획 등록" }}{% endblock %}
 {% block content %}
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 {% set v = values or {} %}
@@ -8,6 +8,7 @@
 {% set qty = v.plan_qty if values else (target.plan_qty if target else '') %}
 {% set memo = v.memo if values else (target.memo or '' if target else '') %}
 <form method="post" action="{{ '/plans/%d' % target.id if target else '/plans' }}" class="card form wide">
+  <label>ID<input id="next-id" value="{{ target.id if target else next_id }}" readonly></label>
   <label>계획일자<input type="date" name="plan_date" value="{{ d }}" required></label>
   <label>제품
     <select name="item_id" required>

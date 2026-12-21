@@ -9,8 +9,10 @@ from daol_mes.excel import Sheet, to_xlsx, xlsx_response
 from daol_mes.labels import LABELS, label
 from daol_mes.timeutil import now_kst
 from daol_mes.models import Item, Partner, ProductionPlan, ProductionRun, User, WeighSession
-from daol_mes.services import production
+from daol_mes.services import numbering, production
+from daol_mes.sorting import natural_key
 from daol_mes.web.deps import current_user, flash, get_db, render
+from daol_mes.web.paging import paginate
 
 router = APIRouter()
 TYPES = LABELS["item_type"]
@@ -29,13 +31,14 @@ def _filtered(db: Session, q: str, type_: str, active: str):
         stmt = stmt.where(Item.active.is_(True))
     elif active == "0":
         stmt = stmt.where(Item.active.is_(False))
-    return db.scalars(stmt).all()
+    return sorted(db.scalars(stmt).all(), key=lambda i: natural_key(i.code))
 
 
 @router.get("/items", response_class=HTMLResponse)
-def list_items(request: Request, q: str = "", type: str = "", active: str = "",
+def list_items(request: Request, q: str = "", type: str = "", active: str = "", page: str = "1",
                user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return render(request, "items/list.html", user, items=_filtered(db, q, type, active),
+    pg = paginate(_filtered(db, q, type, active), page)
+    return render(request, "items/list.html", user, items=pg.rows, pg=pg,
                   types=TYPES, q=q, type=type, active=active)
 
 
@@ -47,8 +50,8 @@ def items_xlsx(q: str = "", type: str = "", active: str = "",
              i.pieces_per_cycle, _num(i.std_weight_g), _num(i.tol_lower_g), _num(i.tol_upper_g),
              suppliers.get(i.supplier_id), "사용" if i.active else "사용안함", i.memo]
             for i in _filtered(db, q, type, active)]
-    name = f"기준정보_{now_kst():%Y%m%d}.xlsx"
-    return xlsx_response(to_xlsx([Sheet("기준정보", HEADERS, rows)]), name)
+    name = f"품목정보_{now_kst():%Y%m%d}.xlsx"
+    return xlsx_response(to_xlsx([Sheet("품목정보", HEADERS, rows)]), name)
 
 
 def _num(v: Decimal | None) -> float | None:
@@ -57,8 +60,9 @@ def _num(v: Decimal | None) -> float | None:
 
 def _form(request, user, db, target, status_code=200, **ctx):
     suppliers = db.scalars(select(Partner).where(Partner.active.is_(True)).order_by(Partner.name)).all()
+    next_id = None if target else numbering.next_id(db, Item)
     return render(request, "items/form.html", user, status_code, target=target, types=TYPES,
-                  suppliers=suppliers, **ctx)
+                  suppliers=suppliers, next_id=next_id, **ctx)
 
 
 def _get_or_404(db: Session, item_id: int) -> Item:
@@ -128,8 +132,8 @@ def _parse(db: Session, f: dict, current_id: int | None):
             and other != current_id:
         errors.append("이미 사용 중인 PLC 제품번호입니다.")
     data = dict(
-        code=code, name=name, item_type=f["item_type"], unit=f["unit"].strip(),
-        spec=f["spec"].strip() or None, plc_product_no=plc, pieces_per_cycle=ppc if ppc is not None else 1,
+        code=code, name=name, item_type=f["item_type"], unit=f["unit"].strip().upper(),
+        spec=f["spec"].strip().upper() or None, plc_product_no=plc, pieces_per_cycle=ppc if ppc is not None else 1,
         std_weight_g=std, tol_lower_g=lo, tol_upper_g=up, supplier_id=supplier,
         memo=f["memo"].strip() or None,
     )
@@ -152,10 +156,11 @@ def _save(request, user, db, target, f, active):
         return _form(request, user, db, target, error=" ".join(errors), values=values)
     if target is None:
         target = Item(active=active)
-        db.add(target)
     for k, v in data.items():
         setattr(target, k, v)
     target.active = active
+    if target.id is None:
+        numbering.assign_next_id(db, target)
     db.flush()
     linked = production.link_unregistered(db, target) if target.plc_product_no is not None else 0
     db.commit()
