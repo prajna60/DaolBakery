@@ -40,3 +40,8 @@ def test_pager_styles_exist():
 
 def test_pager_wraps_when_many_pages():
     assert re.search(r"flex-wrap:\s*wrap", _body_for(".pager"))
+
+
+def test_header_title_is_15px_white():
+    body = _body_for(".app-title")
+    assert re.search(r"font-size:\s*15px", body) and re.search(r"color:\s*#fff\b", body)

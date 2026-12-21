@@ -14,6 +14,17 @@ templates = Jinja2Templates(directory=WEB_DIR / "templates")
 templates.env.globals["label"] = label
 
 
+def asset_v(name: str) -> int:
+    """정적 파일 주소에 붙이는 버전(수정 시각). 파일이 바뀌면 브라우저가 옛 캐시를 쓰지 않는다."""
+    try:
+        return int((WEB_DIR / "static" / name).stat().st_mtime)
+    except OSError:
+        return 0
+
+
+templates.env.globals["asset_v"] = asset_v
+
+
 def get_db(request: Request) -> Iterator[Session]:
     db = request.app.state.session_factory()
     try:
