@@ -19,8 +19,13 @@ def test_form_controls_and_buttons_are_14px():
         assert re.search(r"font-size:\s*14px", _body_for(sel)), sel
 
 
-def test_table_text_is_12px():
-    assert re.search(r"font-size:\s*12px", _body_for("table"))
+def test_table_and_content_text_is_15px():
+    assert re.search(r"font-size:\s*15px", _body_for("table"))
+    assert re.search(r"font-size:\s*15px", _body_for(".content"))
+
+
+def test_side_menu_is_15px():
+    assert re.search(r"font-size:\s*15px", _body_for(".side a"))
 
 
 def test_zebra_rows():
@@ -42,6 +47,7 @@ def test_pager_wraps_when_many_pages():
     assert re.search(r"flex-wrap:\s*wrap", _body_for(".pager"))
 
 
-def test_header_title_is_15px_white():
+def test_header_title_is_18px_bold_white():
     body = _body_for(".app-title")
-    assert re.search(r"font-size:\s*15px", body) and re.search(r"color:\s*#fff\b", body)
+    assert re.search(r"font-size:\s*18px", body) and re.search(r"font-weight:\s*bold", body)
+    assert re.search(r"color:\s*#fff\b", body)
