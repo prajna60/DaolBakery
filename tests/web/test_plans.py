@@ -118,3 +118,24 @@ def test_plans_xlsx(login_as, db_session):
 
 def test_plans_requires_login(client):
     assert client.get("/plans", follow_redirects=False).status_code == 303
+
+
+def test_new_form_shows_next_id(login_as, db_session):
+    c = login_as("operator")
+    assert 'id="next-id"' in c.get("/plans/new").text and 'value="1"' in c.get("/plans/new").text
+    it = _item(db_session)
+    _plan(db_session, it, now_kst().date()).id  # 시퀀스로 id 1
+    db_session.add(ProductionPlan(id=4, plan_date=now_kst().date() + timedelta(days=1), item_id=it.id, plan_qty=1))
+    db_session.commit()
+    t = c.get("/plans/new").text
+    assert 'id="next-id"' in t and 'value="5"' in t
+
+
+def test_create_assigns_shown_id(login_as, db_session):
+    c = login_as("operator")
+    it = _item(db_session)
+    db_session.add(ProductionPlan(id=4, plan_date=now_kst().date() - timedelta(days=3), item_id=it.id, plan_qty=1))
+    db_session.commit()
+    d = {"plan_date": now_kst().date().isoformat(), "item_id": str(it.id), "plan_qty": "10", "memo": ""}
+    assert c.post("/plans", data=d, follow_redirects=False).status_code == 303
+    assert db_session.scalar(select(ProductionPlan.id).where(ProductionPlan.plan_qty == 10)) == 5

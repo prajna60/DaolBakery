@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from daol_mes.excel import Sheet, to_xlsx, xlsx_response
 from daol_mes.labels import LABELS, label
 from daol_mes.models import Item, Partner, User
+from daol_mes.services import numbering
 from daol_mes.timeutil import now_kst
 from daol_mes.web.deps import current_user, flash, get_db, render
 
@@ -43,8 +44,10 @@ def partners_xlsx(q: str = "", partner_type: str = "",
     return xlsx_response(to_xlsx([Sheet("거래처", HEADERS, rows)]), name)
 
 
-def _form(request, user, target, status_code=200, **ctx):
-    return render(request, "partners/form.html", user, status_code, target=target, types=TYPES, **ctx)
+def _form(request, user, db, target, status_code=200, **ctx):
+    next_id = None if target else numbering.next_id(db, Partner)
+    return render(request, "partners/form.html", user, status_code, target=target, types=TYPES,
+                  next_id=next_id, **ctx)
 
 
 def _get_or_404(db: Session, partner_id: int) -> Partner:
@@ -55,14 +58,14 @@ def _get_or_404(db: Session, partner_id: int) -> Partner:
 
 
 @router.get("/partners/new", response_class=HTMLResponse)
-def new_form(request: Request, user: User = Depends(current_user)):
-    return _form(request, user, None)
+def new_form(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return _form(request, user, db, None)
 
 
 @router.get("/partners/{partner_id}/edit", response_class=HTMLResponse)
 def edit_form(partner_id: int, request: Request, user: User = Depends(current_user),
               db: Session = Depends(get_db)):
-    return _form(request, user, _get_or_404(db, partner_id))
+    return _form(request, user, db, _get_or_404(db, partner_id))
 
 
 def _form_fields(
@@ -88,16 +91,17 @@ def _save(request, user, db, target, f, active):
     if code and (other := db.scalar(select(Partner.id).where(Partner.code == code))) and other != current_id:
         errors.append("이미 사용 중인 코드입니다.")
     if errors:
-        return _form(request, user, target, error=" ".join(errors), values={**f, "active": active})
+        return _form(request, user, db, target, error=" ".join(errors), values={**f, "active": active})
     data = dict(code=code, name=name, partner_type=f["partner_type"])
     for k in ("biz_no", "ceo", "phone", "address", "contact", "contact_phone", "contact_email", "memo"):
         data[k] = f[k].strip() or None
     if target is None:
         target = Partner()
-        db.add(target)
     for k, v in data.items():
         setattr(target, k, v)
     target.active = active
+    if target.id is None:
+        numbering.assign_next_id(db, target)
     db.commit()
     return RedirectResponse("/partners", status_code=303)
 

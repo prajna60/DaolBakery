@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from daol_mes.excel import Sheet, to_xlsx, xlsx_response
 from daol_mes.models import Item, ProductionPlan, User
+from daol_mes.services import numbering
 from daol_mes.timeutil import now_kst
 from daol_mes.web.deps import current_user, flash, get_db, render
 
@@ -70,8 +71,9 @@ def _form(request, user, db, target, status_code=200, **ctx):
     cur = target.item_id if target else None
     if values and (sel := _item_id(values.get("item_id", ""))) is not None:
         cur = sel
+    next_id = None if target else numbering.next_id(db, ProductionPlan)
     return render(request, "plans/form.html", user, status_code, target=target,
-                  products=_products(db, cur), **ctx)
+                  products=_products(db, cur), next_id=next_id, **ctx)
 
 
 def _get_or_404(db: Session, plan_id: int) -> ProductionPlan:
@@ -121,9 +123,10 @@ def _save(request, user, db, target, f):
         return _form(request, user, db, target, error=" ".join(errors), values=f)
     if target is None:
         target = ProductionPlan()
-        db.add(target)
     target.plan_date, target.item_id, target.plan_qty = d, iid, qty
     target.memo = f["memo"].strip() or None
+    if target.id is None:
+        numbering.assign_next_id(db, target)
     db.commit()
     return RedirectResponse("/plans", status_code=303)
 

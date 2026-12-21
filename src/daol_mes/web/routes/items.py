@@ -9,7 +9,7 @@ from daol_mes.excel import Sheet, to_xlsx, xlsx_response
 from daol_mes.labels import LABELS, label
 from daol_mes.timeutil import now_kst
 from daol_mes.models import Item, Partner, ProductionPlan, ProductionRun, User, WeighSession
-from daol_mes.services import production
+from daol_mes.services import numbering, production
 from daol_mes.web.deps import current_user, flash, get_db, render
 
 router = APIRouter()
@@ -57,8 +57,9 @@ def _num(v: Decimal | None) -> float | None:
 
 def _form(request, user, db, target, status_code=200, **ctx):
     suppliers = db.scalars(select(Partner).where(Partner.active.is_(True)).order_by(Partner.name)).all()
+    next_id = None if target else numbering.next_id(db, Item)
     return render(request, "items/form.html", user, status_code, target=target, types=TYPES,
-                  suppliers=suppliers, **ctx)
+                  suppliers=suppliers, next_id=next_id, **ctx)
 
 
 def _get_or_404(db: Session, item_id: int) -> Item:
@@ -152,10 +153,11 @@ def _save(request, user, db, target, f, active):
         return _form(request, user, db, target, error=" ".join(errors), values=values)
     if target is None:
         target = Item(active=active)
-        db.add(target)
     for k, v in data.items():
         setattr(target, k, v)
     target.active = active
+    if target.id is None:
+        numbering.assign_next_id(db, target)
     db.flush()
     linked = production.link_unregistered(db, target) if target.plc_product_no is not None else 0
     db.commit()

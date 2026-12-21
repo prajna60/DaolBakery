@@ -111,3 +111,18 @@ def test_partners_xlsx(login_as, db_session):
 
 def test_partners_requires_login(client):
     assert client.get("/partners", follow_redirects=False).status_code == 303
+
+
+def test_new_form_shows_next_id(login_as, db_session):
+    c = login_as("operator")
+    assert 'id="next-id"' in c.get("/partners/new").text and 'value="1"' in c.get("/partners/new").text
+    _mk(db_session, id=4, code="Z")
+    t = c.get("/partners/new").text
+    assert 'id="next-id"' in t and 'value="5"' in t
+
+
+def test_create_assigns_shown_id(login_as, db_session):
+    c = login_as("operator")
+    _mk(db_session, id=4, code="Z")
+    assert c.post("/partners", data=BASE, follow_redirects=False).status_code == 303
+    assert db_session.scalar(select(Partner.id).where(Partner.code == "S001")) == 5
