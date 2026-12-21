@@ -18,6 +18,8 @@
   <label>전화<input name="phone" value="{{ val('phone') }}"></label>
   <label>주소<input name="address" value="{{ val('address') }}"></label>
   <label>담당자<input name="contact" value="{{ val('contact') }}"></label>
+  <label>담당자 전화<input name="contact_phone" value="{{ val('contact_phone') }}"></label>
+  <label>담당자 이메일<input name="contact_email" value="{{ val('contact_email') }}"></label>
   <label>비고<textarea name="memo">{{ val('memo') }}</textarea></label>
   {% if target %}<label class="check"><input type="checkbox" name="active" {{ 'checked' if (v.active if values else target.active) }}> 사용</label>{% endif %}
   <div><button type="submit" class="btn primary">저장</button> <a class="btn" href="/partners">취소</a></div>

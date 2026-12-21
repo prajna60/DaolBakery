@@ -1,3 +1,5 @@
+import re
+
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
@@ -10,8 +12,9 @@ from daol_mes.timeutil import now_kst
 from daol_mes.web.deps import current_user, flash, get_db, render
 
 router = APIRouter()
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 TYPES = LABELS["partner_type"]
-HEADERS = ["코드", "거래처명", "구분", "사업자번호", "대표자", "전화", "주소", "담당자", "비고", "사용"]
+HEADERS = ["코드", "거래처명", "구분", "사업자번호", "대표자", "전화", "주소", "담당자", "담당자전화", "담당자이메일", "비고", "사용"]
 
 
 def _filtered(db: Session, q: str, partner_type: str):
@@ -34,7 +37,7 @@ def list_partners(request: Request, q: str = "", partner_type: str = "",
 def partners_xlsx(q: str = "", partner_type: str = "",
                   user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = [[p.code, p.name, label("partner_type", p.partner_type), p.biz_no, p.ceo, p.phone, p.address,
-             p.contact, p.memo, "사용" if p.active else "사용안함"]
+             p.contact, p.contact_phone, p.contact_email, p.memo, "사용" if p.active else "사용안함"]
             for p in _filtered(db, q, partner_type)]
     name = f"거래처_{now_kst():%Y%m%d}.xlsx"
     return xlsx_response(to_xlsx([Sheet("거래처", HEADERS, rows)]), name)
@@ -65,7 +68,8 @@ def edit_form(partner_id: int, request: Request, user: User = Depends(current_us
 def _form_fields(
     code: str = Form(""), name: str = Form(""), partner_type: str = Form("purchase"),
     biz_no: str = Form(""), ceo: str = Form(""), phone: str = Form(""), address: str = Form(""),
-    contact: str = Form(""), memo: str = Form(""),
+    contact: str = Form(""), contact_phone: str = Form(""), contact_email: str = Form(""),
+    memo: str = Form(""),
 ) -> dict:
     return locals()
 
@@ -77,13 +81,16 @@ def _save(request, user, db, target, f, active):
         errors.append("코드와 거래처명을 입력하세요.")
     if f["partner_type"] not in TYPES:
         errors.append("구분을 선택하세요.")
+    email = f["contact_email"].strip()
+    if email and not EMAIL_RE.match(email):
+        errors.append("담당자 이메일 형식이 올바르지 않습니다.")
     current_id = target.id if target else None
     if code and (other := db.scalar(select(Partner.id).where(Partner.code == code))) and other != current_id:
         errors.append("이미 사용 중인 코드입니다.")
     if errors:
         return _form(request, user, target, error=" ".join(errors), values={**f, "active": active})
     data = dict(code=code, name=name, partner_type=f["partner_type"])
-    for k in ("biz_no", "ceo", "phone", "address", "contact", "memo"):
+    for k in ("biz_no", "ceo", "phone", "address", "contact", "contact_phone", "contact_email", "memo"):
         data[k] = f[k].strip() or None
     if target is None:
         target = Partner()
