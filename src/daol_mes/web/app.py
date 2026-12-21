@@ -29,7 +29,7 @@ def create_app(settings: Settings, session_factory: sessionmaker[Session] | None
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
 
-    app = FastAPI(title="다올 베이커리 MES", lifespan=lifespan)
+    app = FastAPI(title="쁘다마래 스마트 생산관리시스템", lifespan=lifespan)
     app.state.hub = hub
     if session_factory is None:
         session_factory = make_session_factory(make_engine(settings.db.url))

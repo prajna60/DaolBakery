@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  다올 MES 데이터베이스 백업 (pg_dump) 및 오래된 백업 삭제
+  쁘다마래 MES 데이터베이스 백업 (pg_dump) 및 오래된 백업 삭제
 .DESCRIPTION
   파일명: daol_mes_YYYYMMDD_HHmm.dump (OutDir 에 저장, KeepDays 일 지난 *.dump 삭제)
   -WhatIf   실제 실행 없이 저장될 파일명과 삭제될 파일만 표시

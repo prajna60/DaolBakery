@@ -86,8 +86,8 @@ try {
     # --loop asyncio:SelectorEventLoop : Windows 기본 ProactorEventLoop 에서는 psycopg 비동기(LISTEN)가
     # 동작하지 않아 실시간 화면 갱신이 멈춘다. 반드시 SelectorEventLoop 로 실행한다.
     $defs = @(
-        @{ Name = 'DaolMES-Collector'; Params = '-m daol_mes.collector'; Display = '다올 MES 수집기 (PLC/저울)' },
-        @{ Name = 'DaolMES-Web'; Params = "-m uvicorn daol_mes.web.app:app_factory --factory --loop asyncio:SelectorEventLoop --host $webHost --port $webPort"; Display = '다올 MES 웹 서버' }
+        @{ Name = 'DaolMES-Collector'; Params = '-m daol_mes.collector'; Display = '쁘다마래 MES 수집기 (PLC/저울)' },
+        @{ Name = 'DaolMES-Web'; Params = "-m uvicorn daol_mes.web.app:app_factory --factory --loop asyncio:SelectorEventLoop --host $webHost --port $webPort"; Display = '쁘다마래 MES 웹 서버' }
     )
 
     foreach ($d in $defs) {
