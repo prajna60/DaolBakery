@@ -6,7 +6,7 @@
 
 - 브랜치 `main`, 원격 `origin = github.com/prajna60/DaolBakery`. 마지막 커밋 `98eba13` (시연 스크립트). 작업 트리는 깨끗하다(추적 파일 변경 없음).
 - `feat/lite-mes` 브랜치를 main 에 병합 완료(`cf3b6b8`): **Lite MES 1차 구현 완료**. 계획서 Task 1~14 전부 구현.
-- 테스트: `.venv312/bin/python -m pytest -q` → **185 passed, 1 deselected**(integration, 2026-12-15 확인). PostgreSQL 이 떠 있어야 한다.
+- 테스트: `.venv312/bin/python -m pytest -q` → **250 passed, 1 deselected**(integration, 2026-12-21 확인). PostgreSQL 이 떠 있어야 한다.
 - 구현된 기능: 로그인·사용자 관리, 기준정보(품목)·거래처·생산계획 CRUD+엑셀, PLC 생산실적(자동 작업 열기, MES 에서 종료, 수동 등록/수정/삭제, audit), 저울 누적 계량·판정·품질 조회, 실시간 현황(PG NOTIFY → WebSocket), 장비 시뮬레이터, `scripts/demo.sh`, Windows 설치/서비스/백업 스크립트, 개발환경·운영 매뉴얼.
 
 ## 2. 정리가 필요한 것 (먼저 확인)
@@ -21,7 +21,8 @@
 - **Windows 설치 미검증**: `install.ps1`·`register-services.ps1`·`backup.ps1` 은 문법 검사만 했다(`tests/test_windows_scripts.py`). 실제 Windows 11 서버 설치 시험은 현장에서.
 - 시뮬레이터 포맷은 EC-D 매뉴얼 확인 전의 가정(`ST,GS,+0.0321kg`).
 - 비목표(1차 제외): 원재료 입고·재고, 출하·포장 실적, LOT 추적, 원가, ERP 연동, 모바일 앱, 불량 조치 이력 구조화, PLC 쓰기.
-- 사용자가 요청할 **수정·보완 항목 목록은 아직 없음** — 이번 세션에서 받는다. (이전 세션의 미해결 이슈·TODO 가 있었다면 **확인 필요**: 커밋과 문서에는 남아 있지 않다.)
+- **수정·보완 1차(2026-12-21) 완료** — 요청서 `docs/수정보완요청서.md`, 설계서 `docs/superpowers/specs/2026-12-21-수정보완-design.md`, 계획서 `docs/superpowers/plans/2026-12-21-수정보완.md`(Task 1~12). 거래처 담당자 연락처(마이그레이션 `0002`), id 자동 채번·PLC 제품번호 채움·단위/규격 대문자, 메뉴 개편, 상호 "쁘다마래", 로그인·헤더·푸터·페이지 나누기·버튼 디자인. 테스트 250 passed.
+- **미확인**: 새 디자인(로그인·헤더·푸터 시계·줄무늬·버튼 효과)은 자동 시험(HTML·CSS 규칙)과 서버 응답만 확인했고 **실제 브라우저로 본 적은 없다** — 첫 시연 때 눈으로 확인하고 색·간격을 손볼 것. 로그인 주황색은 시안 이미지에서 눈대중으로 옮긴 값(`--brand`).
 
 ## 4. 주요 설계 결정 (코드만 봐서는 이유가 안 보이는 것)
 

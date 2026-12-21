@@ -7,18 +7,18 @@ PLC(포앙기 소분 카운트)와 전자저울(완제품 중량)을 자동 수�
 
 ## 구조
 
-- `src/daol_mes/web/` FastAPI + Jinja2 + htmx. `routes/`(화면별), `realtime.py`(PG LISTEN → WebSocket 허브), `deps.py`
+- `src/daol_mes/web/` FastAPI + Jinja2 + htmx. `routes/`(화면별), `realtime.py`(PG LISTEN → WebSocket 허브), `deps.py`, `paging.py`(목록 15줄 페이지 나누기, 템플릿 `_pager.html`)
 - `src/daol_mes/collector/` 장비 수집 프로세스(`python -m daol_mes.collector`). `plc_worker.py`, `scale_worker.py` 스레드
 - `src/daol_mes/devices/` `*_logic.py` = 장비·DB와 분리된 **순수 로직**(작업 판단, 누적 계량 판정), `*_reader.py` = Modbus/시리얼 I/O
-- `src/daol_mes/services/` `production.py`, `quality.py`, `audit.py`, `notify.py`(pg_notify)
-- `src/daol_mes/models.py`, `migrations/`(Alembic, 현재 `0001_initial` 하나), `config.py`, `excel.py`, `timeutil.py`
+- `src/daol_mes/services/` `production.py`, `quality.py`, `audit.py`, `notify.py`(pg_notify), `numbering.py`(신규 id = 최대 id + 1)
+- `src/daol_mes/models.py`, `migrations/`(Alembic, 현재 `0001_initial`, `0002_partner_contact`), `config.py`, `excel.py`, `timeutil.py`
 - `sim/plc_sim.py`, `sim/scale_sim.py` 장비 시뮬레이터, `scripts/demo.sh` 시연 일괄 실행, `scripts/windows/*.ps1` 설치·서비스·백업
 
 ## 명령
 
 ```bash
 sudo service postgresql start           # WSL 에서 DB 가 꺼져 있으면
-.venv312/bin/python -m pytest -q        # 단위 시험 (시험 DB daol_mes_test 필요). 현재 185 passed
+.venv312/bin/python -m pytest -q        # 단위 시험 (시험 DB daol_mes_test 필요). 현재 250 passed
 .venv312/bin/python -m pytest -m integration -v   # 시뮬레이터 서브프로세스 통합 시험 (기본 제외)
 scripts/demo.sh                         # 시뮬레이터 2 + collector + 웹. 로그인 admin / daol1234, http://localhost:8000
 DAOL_MES_CONFIG=config.dev.toml alembic upgrade head
@@ -45,4 +45,4 @@ DAOL_MES_CONFIG=config.dev.toml alembic upgrade head
 
 - 기능 추가·동작 변경은 brainstorming → 계획 → TDD 순서(superpowers 스킬), 하나씩 처리하고 끝날 때마다 커밋. 커밋 메시지는 `feat:`/`fix:`/`docs:`/`chore:` + 한국어.
 - 장비(PLC·저울)와 Windows 서버 설치는 개발 범위 밖 → **현장 설치 때 수행**. 설치 스크립트는 문법 검사만 마친 상태.
-- 새 마이그레이션은 `alembic revision` 으로 추가(기존 `0001_initial` 수정 금지).
+- 새 마이그레이션은 `alembic revision` 으로 추가(기존 `0001_initial`, `0002_partner_contact` 수정 금지).
