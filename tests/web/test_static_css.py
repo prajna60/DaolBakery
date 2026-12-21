@@ -1,0 +1,38 @@
+import re
+from pathlib import Path
+
+CSS = (Path(__file__).resolve().parents[2] / "src" / "daol_mes" / "web" / "static" / "app.css").read_text(
+    encoding="utf-8")
+
+
+def _rules():
+    for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", CSS):
+        yield [s.strip() for s in sel.split(",")], body
+
+
+def _body_for(selector: str) -> str:
+    return " ".join(b for sels, b in _rules() if selector in sels)
+
+
+def test_form_controls_and_buttons_are_14px():
+    for sel in ("input:not([type=checkbox])", "select", "textarea", "button", ".btn"):
+        assert re.search(r"font-size:\s*14px", _body_for(sel)), sel
+
+
+def test_table_text_is_12px():
+    assert re.search(r"font-size:\s*12px", _body_for("table"))
+
+
+def test_zebra_rows():
+    assert "background" in _body_for("tbody tr:nth-child(even)")
+    assert "background" in _body_for("tbody tr:nth-child(odd)")
+
+
+def test_buttons_have_depth_and_pressed_effect():
+    assert "box-shadow" in _body_for(".btn")
+    active = _body_for(".btn:active")
+    assert "transform" in active and "box-shadow" in active
+
+
+def test_pager_styles_exist():
+    assert _body_for(".pager") and _body_for(".pager .current")
