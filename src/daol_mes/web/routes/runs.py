@@ -11,6 +11,7 @@ from daol_mes.models import Item, ProductionRun, User
 from daol_mes.services import audit, notify, production
 from daol_mes.timeutil import now_kst
 from daol_mes.web.paging import paginate
+from daol_mes.sorting import natural_key
 from daol_mes.web.deps import current_user, flash, get_db, render
 
 router = APIRouter()
@@ -53,7 +54,8 @@ def _products(db: Session, include_id: int | None = None):
     cond = Item.active.is_(True)
     if include_id is not None:
         cond = or_(cond, Item.id == include_id)
-    return db.scalars(select(Item).where(Item.item_type == "product", cond).order_by(Item.code)).all()
+    rows = db.scalars(select(Item).where(Item.item_type == "product", cond)).all()
+    return sorted(rows, key=lambda i: natural_key(i.code))
 
 
 def _item_text(run: ProductionRun, item: Item | None) -> tuple[str, str]:

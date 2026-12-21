@@ -1,11 +1,11 @@
-"""목록 화면 공통 페이지 나누기(15줄 고정)."""
+"""목록 화면 공통 페이지 나누기(20줄 고정)."""
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
 from starlette.requests import Request
 
-PAGE_SIZE = 15
+PAGE_SIZE = 20
 
 
 @dataclass(frozen=True)

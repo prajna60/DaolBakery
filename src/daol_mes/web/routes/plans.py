@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from daol_mes.excel import Sheet, to_xlsx, xlsx_response
 from daol_mes.models import Item, ProductionPlan, User
 from daol_mes.services import numbering
+from daol_mes.sorting import natural_key
 from daol_mes.timeutil import now_kst
 from daol_mes.web.deps import current_user, flash, get_db, render
 from daol_mes.web.paging import paginate
@@ -40,14 +41,16 @@ def _filtered(db: Session, from_: str, to: str, item_id: str):
             .order_by(ProductionPlan.plan_date, Item.code))
     if (iid := _item_id(item_id)) is not None:
         stmt = stmt.where(ProductionPlan.item_id == iid)
-    return db.execute(stmt).all(), start, end
+    rows = sorted(db.execute(stmt).all(), key=lambda r: (r[0].plan_date, natural_key(r[1].code)))
+    return rows, start, end
 
 
 def _products(db: Session, include_id: int | None = None):
     cond = Item.active.is_(True)
     if include_id is not None:
         cond = or_(cond, Item.id == include_id)
-    return db.scalars(select(Item).where(Item.item_type == "product", cond).order_by(Item.code)).all()
+    rows = db.scalars(select(Item).where(Item.item_type == "product", cond)).all()
+    return sorted(rows, key=lambda i: natural_key(i.code))
 
 
 @router.get("/plans", response_class=HTMLResponse)

@@ -9,6 +9,7 @@ from daol_mes.excel import Sheet, to_xlsx, xlsx_response
 from daol_mes.labels import label
 from daol_mes.models import Item, User, WeighSample, WeighSession
 from daol_mes.services import quality
+from daol_mes.sorting import natural_key
 from daol_mes.timeutil import now_kst
 from daol_mes.web.deps import current_user, get_db, render
 from daol_mes.web.paging import paginate
@@ -54,7 +55,8 @@ def _sessions(db: Session, start: date, end: date, item_id: int | None):
 
 
 def _products(db: Session):
-    return db.scalars(select(Item).where(Item.item_type == "product").order_by(Item.code)).all()
+    rows = db.scalars(select(Item).where(Item.item_type == "product")).all()
+    return sorted(rows, key=lambda i: natural_key(i.code))
 
 
 @router.get("/quality", response_class=HTMLResponse)

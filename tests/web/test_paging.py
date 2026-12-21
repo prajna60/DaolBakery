@@ -3,21 +3,26 @@ from starlette.requests import Request
 from daol_mes.web.paging import PAGE_SIZE, make_page_url, paginate
 
 
+def test_page_size_is_20():
+    assert PAGE_SIZE == 20
+
+
 def test_paginate_basic():
-    p = paginate(list(range(40)), 1)
-    assert PAGE_SIZE == 15 and len(p.rows) == 15 and p.pages == 3 and p.total == 40
+    rows = list(range(PAGE_SIZE * 2 + 10))
+    p = paginate(rows, 1)
+    assert len(p.rows) == PAGE_SIZE and p.pages == 3 and p.total == len(rows)
     assert not p.show_numbers and not p.has_prev and p.has_next
-    last = paginate(list(range(40)), 3)
-    assert last.rows == list(range(30, 40)) and last.has_prev and not last.has_next
+    last = paginate(rows, 3)
+    assert last.rows == rows[PAGE_SIZE * 2:] and last.has_prev and not last.has_next
 
 
 def test_show_numbers_only_over_3_pages():
-    assert paginate(list(range(46)), 1).show_numbers
-    assert not paginate(list(range(45)), 1).show_numbers
+    assert paginate(list(range(PAGE_SIZE * 3 + 1)), 1).show_numbers
+    assert not paginate(list(range(PAGE_SIZE * 3)), 1).show_numbers
 
 
 def test_bad_page_values_are_clamped():
-    rows = list(range(40))
+    rows = list(range(PAGE_SIZE * 2 + 10))
     for bad in ("abc", "0", "-3", "", None):
         assert paginate(rows, bad).page == 1
     assert paginate(rows, 999).page == 3 and paginate(rows, "999").page == 3

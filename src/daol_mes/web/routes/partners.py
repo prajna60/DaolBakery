@@ -9,6 +9,7 @@ from daol_mes.excel import Sheet, to_xlsx, xlsx_response
 from daol_mes.labels import LABELS, label
 from daol_mes.models import Item, Partner, User
 from daol_mes.services import numbering
+from daol_mes.sorting import natural_key
 from daol_mes.timeutil import now_kst
 from daol_mes.web.deps import current_user, flash, get_db, render
 from daol_mes.web.paging import paginate
@@ -25,7 +26,7 @@ def _filtered(db: Session, q: str, partner_type: str):
         stmt = stmt.where(Partner.name.ilike(f"%{q.strip()}%"))
     if partner_type in TYPES:
         stmt = stmt.where(Partner.partner_type == partner_type)
-    return db.scalars(stmt).all()
+    return sorted(db.scalars(stmt).all(), key=lambda p: natural_key(p.code))
 
 
 @router.get("/partners", response_class=HTMLResponse)

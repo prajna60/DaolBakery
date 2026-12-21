@@ -10,6 +10,7 @@ from daol_mes.labels import LABELS, label
 from daol_mes.timeutil import now_kst
 from daol_mes.models import Item, Partner, ProductionPlan, ProductionRun, User, WeighSession
 from daol_mes.services import numbering, production
+from daol_mes.sorting import natural_key
 from daol_mes.web.deps import current_user, flash, get_db, render
 from daol_mes.web.paging import paginate
 
@@ -30,7 +31,7 @@ def _filtered(db: Session, q: str, type_: str, active: str):
         stmt = stmt.where(Item.active.is_(True))
     elif active == "0":
         stmt = stmt.where(Item.active.is_(False))
-    return db.scalars(stmt).all()
+    return sorted(db.scalars(stmt).all(), key=lambda i: natural_key(i.code))
 
 
 @router.get("/items", response_class=HTMLResponse)
