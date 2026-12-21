@@ -36,3 +36,7 @@ def test_buttons_have_depth_and_pressed_effect():
 
 def test_pager_styles_exist():
     assert _body_for(".pager") and _body_for(".pager .current")
+
+
+def test_pager_wraps_when_many_pages():
+    assert re.search(r"flex-wrap:\s*wrap", _body_for(".pager"))
