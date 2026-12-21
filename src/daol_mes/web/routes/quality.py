@@ -11,6 +11,7 @@ from daol_mes.models import Item, User, WeighSample, WeighSession
 from daol_mes.services import quality
 from daol_mes.timeutil import now_kst
 from daol_mes.web.deps import current_user, get_db, render
+from daol_mes.web.paging import paginate
 
 router = APIRouter()
 SUM_HEADERS = ["제품코드", "제품명", "측정수", "평균(g)", "표준편차(g)", "미달", "초과", "불량률(%)"]
@@ -58,7 +59,7 @@ def _products(db: Session):
 
 @router.get("/quality", response_class=HTMLResponse)
 def index(request: Request, from_: str = Query("", alias="from"), to: str = "", item_id: str = "",
-          user: User = Depends(current_user), db: Session = Depends(get_db)):
+          page: str = "1", user: User = Depends(current_user), db: Session = Depends(get_db)):
     start, end = _range(from_, to)
     iid = _item_id(item_id)
     item = db.get(Item, iid) if iid is not None else None
@@ -71,9 +72,10 @@ def index(request: Request, from_: str = Query("", alias="from"), to: str = "", 
         trend = {"labels": [r[0].isoformat() for r in rows], "mean": [round(r[1], 2) for r in rows],
                  "min": [r[2] for r in rows], "max": [r[3] for r in rows],
                  "std": std, "lower": low and round(low, 1), "upper": high and round(high, 1)}
+    pg = paginate(_sessions(db, start, end, iid), page)
     return render(request, "quality/index.html", user, start=start.isoformat(), end=end.isoformat(),
                   item_id=item_id, products=_products(db), stats=quality.stats(db, start, end, iid),
-                  sessions=_sessions(db, start, end, iid), trend=trend, item=item, fmt=_fmt, r2=_r2)
+                  sessions=pg.rows, pg=pg, trend=trend, item=item, fmt=_fmt, r2=_r2)
 
 
 @router.get("/quality.xlsx")
@@ -99,12 +101,13 @@ def xlsx(from_: str = Query("", alias="from"), to: str = "", item_id: str = "",
 
 
 @router.get("/quality/sessions/{session_id}", response_class=HTMLResponse)
-def session_detail(session_id: int, request: Request, user: User = Depends(current_user),
+def session_detail(session_id: int, request: Request, page: str = "1", user: User = Depends(current_user),
                    db: Session = Depends(get_db)):
     s = db.get(WeighSession, session_id)
     if s is None:
         raise HTTPException(status_code=404, detail="계량 세션을 찾을 수 없습니다.")
     samples = db.scalars(select(WeighSample).where(WeighSample.session_id == s.id)
                          .order_by(WeighSample.seq)).all()
+    pg = paginate(samples, page)
     return render(request, "quality/session.html", user, s=s, item=db.get(Item, s.item_id),
-                  samples=samples, fmt=_fmt)
+                  samples=pg.rows, pg=pg, fmt=_fmt)

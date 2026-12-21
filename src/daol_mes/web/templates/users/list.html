@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pager.html" import pager with context %}
 {% block title %}사용자 관리{% endblock %}
 {% block content %}
 <p><a class="btn primary" href="/users/new">사용자 등록</a></p>
@@ -14,4 +15,5 @@
   {% endfor %}
   </tbody>
 </table>
+{{ pager(pg) }}
 {% endblock %}

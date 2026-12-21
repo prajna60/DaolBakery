@@ -11,6 +11,7 @@ from daol_mes.timeutil import now_kst
 from daol_mes.models import Item, Partner, ProductionPlan, ProductionRun, User, WeighSession
 from daol_mes.services import numbering, production
 from daol_mes.web.deps import current_user, flash, get_db, render
+from daol_mes.web.paging import paginate
 
 router = APIRouter()
 TYPES = LABELS["item_type"]
@@ -33,9 +34,10 @@ def _filtered(db: Session, q: str, type_: str, active: str):
 
 
 @router.get("/items", response_class=HTMLResponse)
-def list_items(request: Request, q: str = "", type: str = "", active: str = "",
+def list_items(request: Request, q: str = "", type: str = "", active: str = "", page: str = "1",
                user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return render(request, "items/list.html", user, items=_filtered(db, q, type, active),
+    pg = paginate(_filtered(db, q, type, active), page)
+    return render(request, "items/list.html", user, items=pg.rows, pg=pg,
                   types=TYPES, q=q, type=type, active=active)
 
 

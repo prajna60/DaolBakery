@@ -10,6 +10,7 @@ from daol_mes.labels import LABELS, label
 from daol_mes.models import Item, ProductionRun, User
 from daol_mes.services import audit, notify, production
 from daol_mes.timeutil import now_kst
+from daol_mes.web.paging import paginate
 from daol_mes.web.deps import current_user, flash, get_db, render
 
 router = APIRouter()
@@ -71,14 +72,16 @@ def _fmt(dt) -> str:
 
 @router.get("/runs", response_class=HTMLResponse)
 def list_runs(request: Request, from_: str = Query("", alias="from"), to: str = "", item_id: str = "",
-              status: str = "", tab: str = "runs", user: User = Depends(current_user),
-              db: Session = Depends(get_db)):
+              status: str = "", tab: str = "runs", page: str = "1",
+              user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows, start, end = _filtered(db, from_, to, item_id, status)
     summary = production.daily_summary(db, start, end, _item_id(item_id))
-    return render(request, "runs/list.html", user, rows=rows, summary=summary, start=start.isoformat(),
+    tab = "summary" if tab == "summary" else "runs"
+    pg = paginate(summary if tab == "summary" else rows, page)
+    return render(request, "runs/list.html", user, rows=pg.rows if tab == "runs" else rows,
+                  summary=pg.rows if tab == "summary" else summary, pg=pg, start=start.isoformat(),
                   end=end.isoformat(), item_id=item_id, status=status, statuses=STATUSES,
-                  tab="summary" if tab == "summary" else "runs", products=_products(db),
-                  item_text=_item_text, fmt=_fmt)
+                  tab=tab, products=_products(db), item_text=_item_text, fmt=_fmt)
 
 
 @router.get("/runs.xlsx")

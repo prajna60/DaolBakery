@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pager.html" import pager with context %}
 {% block title %}생산실적{% endblock %}
 {% block content %}
 <div class="filters">
@@ -63,4 +64,5 @@
   </tbody>
 </table>
 {% endif %}
+{{ pager(pg) }}
 {% endblock %}

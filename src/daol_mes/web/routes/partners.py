@@ -11,6 +11,7 @@ from daol_mes.models import Item, Partner, User
 from daol_mes.services import numbering
 from daol_mes.timeutil import now_kst
 from daol_mes.web.deps import current_user, flash, get_db, render
+from daol_mes.web.paging import paginate
 
 router = APIRouter()
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -28,9 +29,10 @@ def _filtered(db: Session, q: str, partner_type: str):
 
 
 @router.get("/partners", response_class=HTMLResponse)
-def list_partners(request: Request, q: str = "", partner_type: str = "",
+def list_partners(request: Request, q: str = "", partner_type: str = "", page: str = "1",
                   user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return render(request, "partners/list.html", user, partners=_filtered(db, q, partner_type),
+    pg = paginate(_filtered(db, q, partner_type), page)
+    return render(request, "partners/list.html", user, partners=pg.rows, pg=pg,
                   types=TYPES, q=q, partner_type=partner_type)
 
 

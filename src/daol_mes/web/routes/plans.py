@@ -10,6 +10,7 @@ from daol_mes.models import Item, ProductionPlan, User
 from daol_mes.services import numbering
 from daol_mes.timeutil import now_kst
 from daol_mes.web.deps import current_user, flash, get_db, render
+from daol_mes.web.paging import paginate
 
 router = APIRouter()
 HEADERS = ["계획일자", "제품코드", "제품명", "계획수량", "비고"]
@@ -51,9 +52,10 @@ def _products(db: Session, include_id: int | None = None):
 
 @router.get("/plans", response_class=HTMLResponse)
 def list_plans(request: Request, from_: str = Query("", alias="from"), to: str = "", item_id: str = "",
-               user: User = Depends(current_user), db: Session = Depends(get_db)):
+               page: str = "1", user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows, start, end = _filtered(db, from_, to, item_id)
-    return render(request, "plans/list.html", user, rows=rows, start=start.isoformat(), end=end.isoformat(),
+    pg = paginate(rows, page)
+    return render(request, "plans/list.html", user, rows=pg.rows, pg=pg, start=start.isoformat(), end=end.isoformat(),
                   item_id=item_id, products=_products(db))
 
 
