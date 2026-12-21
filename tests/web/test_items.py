@@ -105,7 +105,7 @@ def test_items_xlsx_download_filtered(login_as, db_session):
     _mk(db_session, code="B", name="버터", item_type="raw")
     r = c.get("/items.xlsx?type=product")
     assert "spreadsheetml" in r.headers["content-type"]
-    assert "UTF-8''" in r.headers["content-disposition"] and "%EA%B8%B0%EC%A4%80%EC%A0%95%EB%B3%B4" in r.headers["content-disposition"]
+    assert "UTF-8''" in r.headers["content-disposition"] and "%ED%92%88%EB%AA%A9%EC%A0%95%EB%B3%B4" in r.headers["content-disposition"]
     ws = load_workbook(BytesIO(r.content)).active
     assert ws.max_row == 2 and ws["B2"].value == "식빵" and ws["C2"].value == "제품"
     assert ws["A1"].value == "코드" and ws["I1"].value == "허용편차 하한(g)" and ws["J1"].value == "허용편차 상한(g)"

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_pager.html" import pager with context %}
-{% block title %}생산계획{% endblock %}
+{% block title %}작업계획{% endblock %}
 {% block content %}
 <div class="filters">
   <a class="btn primary" href="/plans/new">계획 등록</a>
@@ -26,7 +26,7 @@
     </td>
   </tr>
   {% else %}
-  <tr><td colspan="6">해당 기간의 생산계획이 없습니다.</td></tr>
+  <tr><td colspan="6">해당 기간의 작업계획이 없습니다.</td></tr>
   {% endfor %}
   </tbody>
 </table>

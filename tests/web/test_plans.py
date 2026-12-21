@@ -110,7 +110,7 @@ def test_plans_xlsx(login_as, db_session):
     today = now_kst().date()
     _plan(db_session, _item(db_session), today, qty=120, memo="행사")
     r = c.get("/plans.xlsx")
-    assert "%EC%83%9D%EC%82%B0%EA%B3%84%ED%9A%8D_" in r.headers["content-disposition"]
+    assert "%EC%9E%91%EC%97%85%EA%B3%84%ED%9A%8D_" in r.headers["content-disposition"]
     ws = load_workbook(BytesIO(r.content)).active
     assert [x.value for x in ws[1]] == ["계획일자", "제품코드", "제품명", "계획수량", "비고"]
     assert ws.max_row == 2 and ws["C2"].value == "단팥빵" and ws["D2"].value == 120 and ws["E2"].value == "행사"

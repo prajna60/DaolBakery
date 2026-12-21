@@ -22,7 +22,7 @@ def test_login_success_and_logout(client, make_user):
     r = client.post("/login", data={"login_id": "kim", "password": "pw1234"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/"
     home = client.get("/")
-    assert home.status_code == 200 and "현황" in home.text and "김씨" in home.text
+    assert home.status_code == 200 and "대시보드" in home.text and "김씨" in home.text
     client.post("/logout")
     assert client.get("/", follow_redirects=False).status_code == 303
 

@@ -49,8 +49,8 @@ def items_xlsx(q: str = "", type: str = "", active: str = "",
              i.pieces_per_cycle, _num(i.std_weight_g), _num(i.tol_lower_g), _num(i.tol_upper_g),
              suppliers.get(i.supplier_id), "사용" if i.active else "사용안함", i.memo]
             for i in _filtered(db, q, type, active)]
-    name = f"기준정보_{now_kst():%Y%m%d}.xlsx"
-    return xlsx_response(to_xlsx([Sheet("기준정보", HEADERS, rows)]), name)
+    name = f"품목정보_{now_kst():%Y%m%d}.xlsx"
+    return xlsx_response(to_xlsx([Sheet("품목정보", HEADERS, rows)]), name)
 
 
 def _num(v: Decimal | None) -> float | None:

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ "생산실적 수정" if target else "생산실적 수동 등록" }}{% endblock %}
+{% block title %}{{ "작업실적 수정" if target else "작업실적 수동 등록" }}{% endblock %}
 {% block content %}
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 {% set v = values or {} %}

@@ -64,8 +64,8 @@ def plans_xlsx(from_: str = Query("", alias="from"), to: str = "", item_id: str 
                user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows, _, _ = _filtered(db, from_, to, item_id)
     data = [[p.plan_date.isoformat(), i.code, i.name, p.plan_qty, p.memo] for p, i in rows]
-    name = f"생산계획_{now_kst():%Y%m%d}.xlsx"
-    return xlsx_response(to_xlsx([Sheet("생산계획", HEADERS, data)]), name)
+    name = f"작업계획_{now_kst():%Y%m%d}.xlsx"
+    return xlsx_response(to_xlsx([Sheet("작업계획", HEADERS, data)]), name)
 
 
 def _form(request, user, db, target, status_code=200, **ctx):

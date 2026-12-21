@@ -98,7 +98,7 @@ def test_item_save_links_unregistered_runs(login_as, db_session):
 def test_runs_xlsx_has_two_sheets(login_as, db_session, done_run):
     c = login_as("operator")
     r = c.get("/runs.xlsx")
-    assert "%EC%83%9D%EC%82%B0%EC%8B%A4%EC%A0%81_" in r.headers["content-disposition"]
+    assert "%EC%9E%91%EC%97%85%EC%8B%A4%EC%A0%81_" in r.headers["content-disposition"]
     wb = load_workbook(BytesIO(r.content))
     assert wb.sheetnames == ["작업별 실적", "일자별 합계"]
     assert [x.value for x in wb["작업별 실적"][1]][:3] == ["작업일자", "제품코드", "제품명"]

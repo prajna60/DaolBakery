@@ -98,7 +98,7 @@ def runs_xlsx(from_: str = Query("", alias="from"), to: str = "", item_id: str =
              None if s.rate is None else round(s.rate * 100, 1)]
             for s in production.daily_summary(db, start, end, _item_id(item_id))]
     return xlsx_response(to_xlsx([Sheet("작업별 실적", RUN_HEADERS, data), Sheet("일자별 합계", SUM_HEADERS, summ)]),
-                         f"생산실적_{now_kst():%Y%m%d}.xlsx")
+                         f"작업실적_{now_kst():%Y%m%d}.xlsx")
 
 
 def _get_or_404(db: Session, run_id: int) -> ProductionRun:
