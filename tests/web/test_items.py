@@ -172,3 +172,21 @@ def test_prefilled_plc_collides_with_existing(login_as, db_session):
     _mk(db_session, code="A", plc_product_no=1)
     r = c.post("/items", data={**BASE, "plc_product_no": "1"})
     assert "이미 사용 중인 PLC 제품번호" in r.text
+
+
+def test_new_form_prefills_code_with_next_id(login_as, db_session):
+    c = login_as("admin")
+    assert 'name="code" value="1"' in c.get("/items/new").text
+    _mk(db_session, id=4, code="Z")
+    assert 'name="code" value="5"' in c.get("/items/new").text
+    it = _mk(db_session, code="E")
+    assert 'name="code" value="E"' in c.get(f"/items/{it.id}/edit").text
+
+
+def test_prefilled_code_can_be_saved_as_is(login_as, db_session):
+    c = login_as("admin")
+    _mk(db_session, id=4, code="Z")
+    r = c.post("/items", data={**BASE, "code": "5", "plc_product_no": "5"}, follow_redirects=False)
+    assert r.status_code == 303
+    it = db_session.scalar(select(Item).where(Item.code == "5"))
+    assert it.id == 5 and it.plc_product_no == 5

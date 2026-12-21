@@ -7,7 +7,7 @@
 {% macro wt(field) %}{% if values %}{{ v[field] }}{% elif target and target[field] is not none %}{{ '%.1f' % target[field] }}{% endif %}{% endmacro %}
 <form method="post" action="{{ '/items/%d' % target.id if target else '/items' }}" class="card form wide">
   <label>ID<input id="next-id" value="{{ target.id if target else next_id }}" readonly></label>
-  <label>코드<input name="code" value="{{ val('code') }}" required></label>
+  <label>코드<input name="code" value="{{ val('code') if (values or target) else next_id }}" required></label>
   <label>품명<input name="name" value="{{ val('name') }}" required></label>
   {% set cur = v.item_type if values else (target.item_type if target else 'product') %}
   <label>구분

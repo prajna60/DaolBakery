@@ -57,3 +57,15 @@ def test_header_title_is_22px_bold_white():
     body = _body_for(".app-title")
     assert re.search(r"font-size:\s*22px", body) and re.search(r"font-weight:\s*bold", body)
     assert re.search(r"color:\s*#fff\b", body)
+
+
+def _px(body: str, prop: str) -> list[int]:
+    m = re.search(prop + r":\s*([^;]+);", body)
+    return [int(x) for x in re.findall(r"(\d+)px", m.group(1))] if m else []
+
+
+def test_table_rows_are_compact_for_20_rows_on_1080p():
+    cell = _body_for("th") + " " + _body_for("td")  # th, td 규칙(같은 선택자 목록)
+    assert _px(cell, "padding")[0] <= 3  # 세로 여백
+    assert _px(_body_for("table .btn"), "height")[0] <= 24  # 표 안 버튼 높이
+    assert re.search(r"line-height:\s*1\.[0-3]", _body_for("table"))
