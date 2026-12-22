@@ -80,3 +80,8 @@ def test_login_images_share_one_width():
 
 def test_login_box_and_button_are_272px():
     assert re.search(r"max-width:\s*272px", _body_for(".login-form"))
+
+
+def test_login_box_is_15_percent_shorter():
+    assert re.search(r"(?<!-)height:\s*32px", _body_for(".login-row input"))
+    assert re.search(r"padding:\s*5px", _body_for(".login-head"))

@@ -77,9 +77,9 @@ label.check { display: flex; gap: 8px; align-items: center; }
 .login-banner { border-radius: 6px; }
 .login-form { width: 100%; max-width: 272px; }
 .login-card { border: 1px solid var(--brand-line); background: #fff; }
-.login-head { background: var(--brand); color: #fff; font-weight: bold; text-align: center; padding: 8px; }
+.login-head { background: var(--brand); color: #fff; font-weight: bold; text-align: center; padding: 5px; }
 .login-card .error { margin: 8px; }
 .login-row { display: flex; margin: 0; border-top: 1px solid var(--brand-line); }
 .login-row span { flex: 0 0 96px; background: var(--brand-light); color: var(--brand); font-weight: bold; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--brand-line); }
-.login-row input { flex: 1; min-width: 0; width: auto !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; height: 38px; }
+.login-row input { flex: 1; min-width: 0; width: auto !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; height: 32px; }
 .login-form .btn { display: block; width: 100%; margin-top: 12px; height: 38px; }
