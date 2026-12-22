@@ -73,7 +73,7 @@ label.check { display: flex; gap: 8px; align-items: center; }
 /* 로그인 화면: 화면을 꽉 채우지 않는 작은 카드. 색은 시안(05.pdmr_login_UI)의 주황 머리글을 따른다. */
 :root { --brand: #c4551a; --brand-light: #fbe4d5; --brand-line: #e0894f; }
 .login-wrap { width: 100%; max-width: 520px; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.login-wrap img { width: 300px; max-width: 100%; height: auto; display: block; } /* 로고·시스템명·배너 폭 통일 */
+.login-wrap img { width: 336px; max-width: 100%; height: auto; display: block; } /* 로고·시스템명·배너 폭 통일 */
 .login-banner { border-radius: 6px; }
 .login-form { width: 100%; max-width: 272px; }
 .login-card { border: 1px solid var(--brand-line); background: #fff; }

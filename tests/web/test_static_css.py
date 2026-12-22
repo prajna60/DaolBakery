@@ -73,7 +73,7 @@ def test_table_rows_are_compact_for_20_rows_on_1080p():
 
 def test_login_images_share_one_width():
     body = _body_for(".login-wrap img")
-    assert re.search(r"(?<!-)width:\s*300px", body)
+    assert re.search(r"(?<!-)width:\s*336px", body)
     for sel in (".login-logo", ".login-system", ".login-banner"):
         assert not re.search(r"(?<!-)width:", _body_for(sel).replace(body, "")), sel
 
