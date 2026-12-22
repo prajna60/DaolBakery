@@ -69,3 +69,14 @@ def test_table_rows_are_compact_for_20_rows_on_1080p():
     assert _px(cell, "padding")[0] <= 3  # 세로 여백
     assert _px(_body_for("table .btn"), "height")[0] <= 24  # 표 안 버튼 높이
     assert re.search(r"line-height:\s*1\.[0-3]", _body_for("table"))
+
+
+def test_login_images_share_one_width():
+    body = _body_for(".login-wrap img")
+    assert re.search(r"(?<!-)width:\s*300px", body)
+    for sel in (".login-logo", ".login-system", ".login-banner"):
+        assert not re.search(r"(?<!-)width:", _body_for(sel).replace(body, "")), sel
+
+
+def test_login_box_and_button_are_272px():
+    assert re.search(r"max-width:\s*272px", _body_for(".login-form"))

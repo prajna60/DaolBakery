@@ -11,11 +11,13 @@
     <img class="login-logo" src="/static/img/logotype.png" alt="쁘다마래 LOCAL DESSERT LAB">
     <img class="login-system" src="/static/img/system-name.png" alt="스마트 생산관리시스템">
     <img class="login-banner" src="/static/img/banner.png" alt="쁘다마래 LOCAL DESSERT LAB">
-    <form method="post" action="/login" class="login-card">
-      <div class="login-head">로그인해 주세요</div>
-      {% if error %}<p class="error">{{ error }}</p>{% endif %}
-      <label class="login-row"><span>사용자ID</span><input name="login_id" value="{{ login_id or '' }}" autofocus required></label>
-      <label class="login-row"><span>비밀번호</span><input name="password" type="password" required></label>
+    <form method="post" action="/login" class="login-form">
+      <div class="login-card">
+        <div class="login-head">로그인해 주세요</div>
+        {% if error %}<p class="error">{{ error }}</p>{% endif %}
+        <label class="login-row"><span>사용자ID</span><input name="login_id" value="{{ login_id or '' }}" autofocus required></label>
+        <label class="login-row"><span>비밀번호</span><input name="password" type="password" required></label>
+      </div>
       <button type="submit" class="btn primary">로그인</button>
     </form>
   </main>
